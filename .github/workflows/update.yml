@@ -1,0 +1,37 @@
+name: 학원 데이터 갱신
+
+on:
+  workflow_dispatch:        # 버튼으로 직접 실행
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 21 * * 0"    # 매주 월요일 오전 6시(한국 시간)
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: 학원 데이터 가져오기
+        env:
+          NEIS_KEY: ${{ secrets.NEIS_KEY }}
+        run: python3 fetch.py
+      - run: cp index.html _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
