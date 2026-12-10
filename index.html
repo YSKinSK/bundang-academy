@@ -2,6 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>
+/* 네이버 지도 Client ID를 아래 따옴표 안에 붙여넣으세요 (Client Secret은 넣지 마세요) */
+window.NAVER_KEY = "qkxw30lp4q";
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>분당 학원 길잡이</title>
 <style>
@@ -32,6 +36,12 @@ li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;flex-directio
 .name{font-weight:600;font-size:16px;min-width:0}
 .links{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}
 .star{padding:2px 10px;flex:none}
+.fee{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.feerow{display:flex;justify-content:space-between;gap:12px}.feerow span{min-width:0}.feerow b{white-space:nowrap;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;color:var(--accent)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button{padding:12px;font-weight:600}
+#map{height:60vh;min-height:360px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>body{margin:0;padding-block:24px 48px}</style>
@@ -40,77 +50,174 @@ li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;flex-directio
 <main>
 <header>
   <h1>분당 학원 길잡이</h1>
-  <p class="muted">초등·중등 자녀를 둔 워킹맘을 위한 무료 학원 정보 · <a href="https://blog.naver.com/quincy312" target="_blank" rel="noopener">운영자 블로그</a></p>
+  <p class="muted">워킹맘을 위한 무료 학원 정보 · <a href="https://blog.naver.com/quincy312" target="_blank" rel="noopener">운영자 블로그</a></p>
 </header>
 
 <p id="status" class="notice" role="status">학원 정보를 불러오는 중이에요…</p>
 
+<nav class="tabs" aria-label="보기 방식">
+  <button id="tab-map" aria-pressed="false">🗺️ 지도로 보기</button>
+  <button id="tab-list" aria-pressed="false">📋 목록으로 보기</button>
+</nav>
+<p id="choose">원하는 보기 방식을 선택해 주세요.</p>
+
+<div id="content" hidden style="display:flex;flex-direction:column;gap:16px">
+<input id="q" type="search" placeholder="학원 종류·이름 검색 (예: 수학, 영어)" aria-label="학원 종류 또는 이름 검색">
+<div class="chips" id="subjects" aria-label="과목"></div>
 <section>
-  <h2>동네별 보기</h2>
+  <h2>동네</h2>
   <div class="chips" id="dongs"></div>
 </section>
+<select id="field" aria-label="분야"></select>
+<div class="top"><p id="count"></p><button id="favonly" aria-pressed="false">찜한 곳만</button></div>
 
-<section class="filters">
-  <input id="q" type="search" placeholder="학원명·과목 검색 (예: 수학)" aria-label="학원명 또는 과목 검색">
-  <select id="field" aria-label="분야"></select>
-  <select id="level" aria-label="대상"></select>
+<section id="mapview" hidden>
+  <p id="mapmsg" class="muted" role="status" style="margin-bottom:8px"></p>
+  <div id="map"></div>
+  <ul id="picked" style="margin-top:12px"></ul>
 </section>
 
-<section>
-  <div class="top" style="margin-bottom:8px"><p id="count"></p><button id="favonly" aria-pressed="false">찜한 곳만</button></div>
+<section id="listview" hidden>
   <ul id="list"></ul>
   <button id="more" style="margin-top:12px">50곳 더 보기</button>
 </section>
+</div>
 
 <footer class="muted">
   <p>출처: 나이스 교육정보 개방 포털 학원교습소정보. 폐원·이전·수강료 변동이 늦게 반영될 수 있으니 등록 전에 학원에 확인하세요.</p>
-  <p>대상 구분은 학원명과 교습과정에 적힌 글자로 추정한 것입니다. 후기 링크는 외부 검색 결과로 연결되며 이 사이트가 내용을 검증하지 않아요.</p>
+  <p>과목 분류는 학원명·교습과정·교습비에 적힌 글자로 추정한 것이라 빠지는 곳이 있을 수 있어요. 지도 위치는 도로명주소로 찾은 건물 위치입니다. 후기 링크는 외부 검색 결과로 연결되며 이 사이트가 내용을 검증하지 않아요.</p>
 </footer>
 </main>
 
 <script>
 const DONGS=['정자동','수내동','서현동','이매동','야탑동','분당동','구미동','금곡동','판교동','삼평동','백현동','운중동','대장동','궁내동','동원동','석운동','하산운동','율동'];
 const dongOf=a=>DONGS.find(d=>new RegExp('(^|[\\s(,])'+d.slice(0,-1)+'[0-9]?동(?![가-힣])').test(a))||'동 미표기';
-const levelOf=t=>{const r=[];if(/초등|초[·.,/]?중|키즈|주니어/.test(t))r.push('초등');if(/중등|중학|초[·.,/]?중|중[·.,/]?고/.test(t))r.push('중등');return r};
-let data=[],dong='',favOnly=false,limit=50,favs=new Set();
-try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'))}catch(e){}
+const SUBJECTS={'수학':/수학|매쓰|매스|math|국영수|영수/i,'영어':/영어|잉글리|english|국영수|영수/i,'국어·논술':/국어|논술|독서|국영수/,'과학':/과학|사이언스|science|물리|화학|생명/i,'코딩':/코딩|소프트웨어|컴퓨터|로봇/,'예체능':/예능|예술|체육|음악|미술|피아노|태권|발레|무용|축구|수영/};
+const subjectsOf=t=>Object.keys(SUBJECTS).filter(k=>SUBJECTS[k].test(t));
+const roadOf=a=>(a.match(/^.*?분당구\s+[가-힣0-9·.]+(?:로|길)(?:\s*\d+번?[가-힣]?길)?\s+(?:지하\s*)?\d+(?:-\d+)?/)||[a.split(/[,(]/)[0].trim()])[0];
+function feeItems(t){const re=/\s*(.+?)\s*:\s*(\d+)\s*(?:,|$)/y,out=[];let m,end=0;while((m=re.exec(t))){out.push([m[1],Number(m[2]).toLocaleString('ko-KR')+'원']);end=re.lastIndex}return end===t.length&&out.length?out:null}
+function feeBox(t){const box=el('div','','fee');if(!t){box.append(el('span','교습비 공개 정보 없음','muted'));return box}
+  const items=feeItems(t);if(!items){box.append(el('strong','교습비'),el('p',t));return box}
+  const row=([n,w])=>{const r=el('div','','feerow');r.append(el('span',n),el('b',w));return r};
+  box.append(el('strong','교습비'),...items.slice(0,4).map(row));
+  if(items.length>4){const more=el('details');more.append(el('summary',`${items.length-4}개 과정 더 보기`),...items.slice(4).map(row));box.append(more)}
+  return box}
+let data=[],dong='',subject='',favOnly=false,limit=50,favs=new Set(),view='';
+try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'));view=localStorage.getItem('view')||''}catch(e){}
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener';return a}
-function options(sel,first,vals){sel.replaceChildren(new Option(first,''),...vals.map(v=>new Option(v,v)))}
-function setup(){
-  dong='';limit=50;
-  options($('field'),'모든 분야',[...new Set(data.map(d=>d.field).filter(Boolean))].sort());
-  options($('level'),'초등·중등 전체',['초등','중등']);
-  render();
+function chip(text,on,fn){const b=el('button',text);b.setAttribute('aria-pressed',on);b.onclick=fn;return b}
+function card(d){
+  const li=el('li'),top=el('div','','top'),key=d.name+'|'+d.addr,on=favs.has(key);
+  const star=el('button',on?'★ 찜':'☆ 찜','star');star.setAttribute('aria-pressed',on);
+  star.onclick=()=>{favs.has(key)?favs.delete(key):favs.add(key);const now=favs.has(key);star.textContent=now?'★ 찜':'☆ 찜';star.setAttribute('aria-pressed',now);
+    try{localStorage.setItem('favs',JSON.stringify([...favs]))}catch(e){}if(favOnly)render()};
+  top.append(el('span',d.name,'name'),star);
+  const s=encodeURIComponent(d.name+' 분당'),links=el('div','','links');
+  links.append(link('후기 검색(네이버)','https://search.naver.com/search.naver?query='+s+encodeURIComponent(' 후기')),link('후기 검색(구글)','https://www.google.com/search?q='+s+encodeURIComponent(' 후기')),link('네이버 지도','https://map.naver.com/p/search/'+s));
+  li.append(top,el('p',[d.field,d.course].filter(Boolean).join(' · ')),el('p',d.addr,'muted'),feeBox(d.fee),links);
+  return li;
+}
+function filtered(){
+  const q=$('q').value.trim().toLowerCase(),f=$('field').value;
+  return data.filter(d=>(!dong||d.dong===dong)&&(!subject||d.subjects.includes(subject))&&(!f||d.field===f)&&(!q||d.text.includes(q)||d.subjects.some(x=>x.includes(q)))&&(!favOnly||favs.has(d.name+'|'+d.addr)));
 }
 function render(){
+  $('choose').hidden=!!view;$('content').hidden=!view;$('content').style.display=view?'flex':'none';
+  $('tab-map').setAttribute('aria-pressed',view==='map');$('tab-list').setAttribute('aria-pressed',view==='list');
+  $('mapview').hidden=view!=='map';$('listview').hidden=view!=='list';
+  if(!view)return;
+  const pick=(v)=>()=>{subject=v;limit=50;render()};
+  $('subjects').replaceChildren(chip('전체 과목',!subject,pick('')),...Object.keys(SUBJECTS).map(k=>chip(k,subject===k,pick(k))));
   const n={};data.forEach(d=>n[d.dong]=(n[d.dong]||0)+1);
-  $('dongs').replaceChildren(...[['',`분당 전체 ${data.length}`],...Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([d,c])=>[d,`${d} ${c}`])].map(([v,t])=>{
-    const b=el('button',t);b.setAttribute('aria-pressed',dong===v);b.onclick=()=>{dong=v;limit=50;render()};return b}));
-  const q=$('q').value.trim().toLowerCase(),f=$('field').value,l=$('level').value;
-  const hit=data.filter(d=>(!dong||d.dong===dong)&&(!f||d.field===f)&&(!l||d.level.includes(l))&&(!q||(d.name+' '+d.course+' '+d.field).toLowerCase().includes(q))&&(!favOnly||favs.has(d.name+'|'+d.addr)));
+  $('dongs').replaceChildren(...[['','분당 전체'],...Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([d,c])=>[d,`${d} ${c}`])].map(([v,t])=>chip(t,dong===v,()=>{dong=v;limit=50;render()})));
+  const hit=filtered();
   $('count').textContent=`${hit.length.toLocaleString()}곳`;
-  $('list').replaceChildren(...hit.slice(0,limit).map(d=>{
-    const li=el('li'),top=el('div','','top'),key=d.name+'|'+d.addr,on=favs.has(key);
-    const star=el('button',on?'★ 찜':'☆ 찜','star');star.setAttribute('aria-pressed',on);
-    star.onclick=()=>{on?favs.delete(key):favs.add(key);try{localStorage.setItem('favs',JSON.stringify([...favs]))}catch(e){}render()};
-    top.append(el('span',d.name,'name'),star);
-    li.append(top,el('p',[d.field,d.course,d.level.length?d.level.join('·')+'(추정)':''].filter(Boolean).join(' · ')),el('p',[d.addr,d.tel,d.fee&&'교습비 '+d.fee].filter(Boolean).join(' · '),'muted'));
-    {const s=encodeURIComponent(d.name+' 분당'),links=el('div','','links');
-      links.append(link('후기 검색(네이버)','https://search.naver.com/search.naver?query='+s+encodeURIComponent(' 후기')),link('후기 검색(구글)','https://www.google.com/search?q='+s+encodeURIComponent(' 후기')),link('지도에서 보기','https://map.naver.com/p/search/'+s));li.append(links)}
-    return li}));
-  if(!hit.length)$('list').append(el('li','조건에 맞는 학원이 없어요. 대상이나 동네 조건을 풀어보세요.'));
-  $('more').hidden=hit.length<=limit;
+  if(view==='list'){
+    $('list').replaceChildren(...hit.slice(0,limit).map(card));
+    if(!hit.length)$('list').append(el('li','조건에 맞는 학원이 없어요. 과목이나 동네 조건을 풀어보세요.'));
+    $('more').hidden=hit.length<=limit;
+  }else drawMap(hit);
 }
-$('q').oninput=$('field').onchange=$('level').onchange=()=>{limit=50;render()};
+
+/* 지도: 좌표는 저장하지 않고 화면을 열 때마다 네이버에 실시간으로 묻습니다 */
+const MAX_BUILDINGS=150;
+let sdk,map,markers=[],run=0,authFailed=false;
+const found=new Map();
+const AUTH_MSG='네이버 지도 인증에 실패했어요. Client ID와 Web 서비스 URL 등록을 확인해 주세요.';
+window.navermap_authFailure=()=>{authFailed=true;run++;$('mapmsg').textContent=AUTH_MSG};
+function loadSdk(){
+  return sdk||(sdk=new Promise((ok,fail)=>{
+    const s=document.createElement('script');
+    const no=()=>{sdk=null;s.remove();fail()};
+    s.src='https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId='+encodeURIComponent(window.NAVER_KEY)+'&submodules=geocoder';
+    s.onerror=no;
+    s.onload=()=>{let n=0;const wait=()=>window.naver&&naver.maps&&naver.maps.Service?ok():++n>100?no():setTimeout(wait,100);wait()};
+    document.head.append(s);
+  }));
+}
+function locate(road){
+  if(found.has(road))return Promise.resolve(found.get(road));
+  return new Promise(done=>{
+    const timer=setTimeout(()=>done(null),8000);
+    naver.maps.Service.geocode({query:road},(status,res)=>{
+      clearTimeout(timer);
+      if(status!==naver.maps.Service.Status.OK){done(null);return}
+      const a=res.v2.addresses[0],pos=a?new naver.maps.LatLng(Number(a.y),Number(a.x)):null;
+      found.set(road,pos);done(pos);
+    });
+  });
+}
+function showPicked(list){$('picked').replaceChildren(...list.map(card));$('picked').scrollIntoView({behavior:'smooth',block:'nearest'})}
+async function drawMap(hit){
+  const me=++run,msg=t=>$('mapmsg').textContent=t;
+  $('picked').replaceChildren();
+  if(!window.NAVER_KEY){msg('지도 키가 아직 등록되지 않았어요. 목록으로 보기를 이용해 주세요.');return}
+  if(authFailed){msg(AUTH_MSG);return}
+  msg('지도를 불러오는 중이에요…');
+  try{await loadSdk()}catch(e){if(me===run)msg('지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');return}
+  if(me!==run)return;
+  if(!map)map=new naver.maps.Map('map',{center:new naver.maps.LatLng(37.3828,127.1189),zoom:13,zoomControl:true});
+  map.autoResize();
+  markers.forEach(m=>m.setMap(null));markers=[];
+  if(!dong&&!subject&&!$('q').value.trim()&&!favOnly){msg('동네나 과목을 먼저 고르면 학원 핀이 표시돼요.');return}
+  const groups=new Map();
+  hit.forEach(d=>{if(!groups.has(d.road))groups.set(d.road,[]);groups.get(d.road).push(d)});
+  const all=[...groups],use=all.slice(0,MAX_BUILDINGS),points=[];
+  let miss=0;
+  for(let i=0;i<use.length;i+=8){
+    msg(`위치를 찾는 중이에요… ${i}/${use.length}`);
+    const part=use.slice(i,i+8),pos=await Promise.all(part.map(([road])=>locate(road)));
+    if(me!==run)return;
+    part.forEach(([,list],k)=>{
+      if(!pos[k]){miss+=list.length;return}
+      const m=new naver.maps.Marker({map,position:pos[k],title:list.length>1?`${list[0].name} 외 ${list.length-1}곳`:list[0].name});
+      naver.maps.Event.addListener(m,'click',()=>showPicked(list));
+      markers.push(m);points.push(pos[k]);
+    });
+  }
+  if(points.length===1){map.setCenter(points[0]);map.setZoom(17)}
+  else if(points.length){const b=new naver.maps.LatLngBounds(points[0],points[0]);points.forEach(x=>b.extend(x));map.fitBounds(b)}
+  msg(!hit.length?'조건에 맞는 학원이 없어요.':[`핀 ${markers.length}개 (건물 기준). 핀을 누르면 그 건물의 학원이 아래에 나와요.`,
+    all.length>use.length?`결과가 많아 ${MAX_BUILDINGS}개 건물만 표시했어요. 동네와 과목을 함께 골라 주세요.`:'',
+    miss?`위치를 못 찾은 학원 ${miss}곳은 목록에서 확인해 주세요.`:''].filter(Boolean).join(' '));
+}
+
+function setView(v){view=v;try{localStorage.setItem('view',v)}catch(e){}render()}
+$('tab-map').onclick=()=>setView('map');
+$('tab-list').onclick=()=>setView('list');
+let timer;
+$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{limit=50;render()},400)};
+$('field').onchange=()=>{limit=50;render()};
 $('more').onclick=()=>{limit+=50;render()};
 $('favonly').onclick=e=>{favOnly=!favOnly;e.target.setAttribute('aria-pressed',favOnly);render()};
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-  data=j.academies.map(d=>({...d,tel:'',dong:dongOf(d.addr),level:levelOf(d.name+' '+d.course)}));
-  setup();$('status').textContent=`${j.updated} 기준 · 분당구 ${data.length.toLocaleString()}곳`;
+  data=j.academies.map(d=>{const text=[d.name,d.course,d.field,d.fee].join(' ').toLowerCase();return {...d,text,subjects:subjectsOf(text),dong:dongOf(d.addr),road:roadOf(d.addr)}});
+  $('field').replaceChildren(new Option('모든 분야',''),...[...new Set(data.map(d=>d.field).filter(Boolean))].sort().map(v=>new Option(v,v)));
+  $('status').textContent=`${j.updated} 기준 · 분당구 ${data.length.toLocaleString()}곳`;render();
 }).catch(()=>$('status').textContent='학원 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.');
-setup();
+render();
 </script>
 </body>
 </html>
