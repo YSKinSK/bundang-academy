@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분당 학원 길잡이</title>
+<style>
+/* layout: header, file loader, neighbourhood strip with counts, filters, academy list */
+:root{--bg:#f3f6f4;--panel:#fff;--fg:#17241f;--muted:#5a6b64;--line:#d5dfda;--accent:#1d6b52;--on:#fff;--mark:#ffe27a;--mark-fg:#3a2e00;
+--body:'IBM Plex Sans KR',system-ui,sans-serif;--head:'Gowun Dodum',var(--body)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111815;--panel:#19231f;--fg:#e7efeb;--muted:#9db0a8;--line:#2d3b35;--accent:#6fcfa9;--on:#0d1a15;--mark:#5c4c0e;--mark-fg:#ffeaa0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111815;--panel:#19231f;--fg:#e7efeb;--muted:#9db0a8;--line:#2d3b35;--accent:#6fcfa9;--on:#0d1a15;--mark:#5c4c0e;--mark-fg:#ffeaa0;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font:400 30px/1.3 var(--head);margin:0}
+h2{font:400 19px var(--head);margin:0 0 8px}
+p{margin:0}.muted{color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+.load{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.notice{background:var(--mark);color:var(--mark-fg);padding:8px 12px;border-radius:6px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button,select,input{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 11px;max-width:100%}
+button{cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+@media(max-width:560px){.filters{grid-template-columns:1fr}}
+ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--fg)}
+li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.name{font-weight:600;font-size:16px;min-width:0}
+.links{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}
+.star{padding:2px 10px;flex:none}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>body{margin:0;padding-block:24px 48px}</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>분당 학원 길잡이</h1>
+  <p class="muted">초등·중등 자녀를 둔 워킹맘을 위한 무료 학원 정보 · <a href="https://blog.naver.com/quincy312" target="_blank" rel="noopener">운영자 블로그</a></p>
+</header>
+
+<p id="status" class="notice" role="status">학원 정보를 불러오는 중이에요…</p>
+
+<section>
+  <h2>동네별 보기</h2>
+  <div class="chips" id="dongs"></div>
+</section>
+
+<section class="filters">
+  <input id="q" type="search" placeholder="학원명·과목 검색 (예: 수학)" aria-label="학원명 또는 과목 검색">
+  <select id="field" aria-label="분야"></select>
+  <select id="level" aria-label="대상"></select>
+</section>
+
+<section>
+  <div class="top" style="margin-bottom:8px"><p id="count"></p><button id="favonly" aria-pressed="false">찜한 곳만</button></div>
+  <ul id="list"></ul>
+  <button id="more" style="margin-top:12px">50곳 더 보기</button>
+</section>
+
+<footer class="muted">
+  <p>출처: 나이스 교육정보 개방 포털 학원교습소정보. 폐원·이전·수강료 변동이 늦게 반영될 수 있으니 등록 전에 학원에 확인하세요.</p>
+  <p>대상 구분은 학원명과 교습과정에 적힌 글자로 추정한 것입니다. 후기 링크는 외부 검색 결과로 연결되며 이 사이트가 내용을 검증하지 않아요.</p>
+</footer>
+</main>
+
+<script>
+const DONGS=['정자동','수내동','서현동','이매동','야탑동','분당동','구미동','금곡동','판교동','삼평동','백현동','운중동','대장동','궁내동','동원동','석운동','하산운동','율동'];
+const dongOf=a=>DONGS.find(d=>new RegExp('(^|[\\s(,])'+d.slice(0,-1)+'[0-9]?동(?![가-힣])').test(a))||'동 미표기';
+const levelOf=t=>{const r=[];if(/초등|초[·.,/]?중|키즈|주니어/.test(t))r.push('초등');if(/중등|중학|초[·.,/]?중|중[·.,/]?고/.test(t))r.push('중등');return r};
+let data=[],dong='',favOnly=false,limit=50,favs=new Set();
+try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'))}catch(e){}
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener';return a}
+function options(sel,first,vals){sel.replaceChildren(new Option(first,''),...vals.map(v=>new Option(v,v)))}
+function setup(){
+  dong='';limit=50;
+  options($('field'),'모든 분야',[...new Set(data.map(d=>d.field).filter(Boolean))].sort());
+  options($('level'),'초등·중등 전체',['초등','중등']);
+  render();
+}
+function render(){
+  const n={};data.forEach(d=>n[d.dong]=(n[d.dong]||0)+1);
+  $('dongs').replaceChildren(...[['',`분당 전체 ${data.length}`],...Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([d,c])=>[d,`${d} ${c}`])].map(([v,t])=>{
+    const b=el('button',t);b.setAttribute('aria-pressed',dong===v);b.onclick=()=>{dong=v;limit=50;render()};return b}));
+  const q=$('q').value.trim().toLowerCase(),f=$('field').value,l=$('level').value;
+  const hit=data.filter(d=>(!dong||d.dong===dong)&&(!f||d.field===f)&&(!l||d.level.includes(l))&&(!q||(d.name+' '+d.course+' '+d.field).toLowerCase().includes(q))&&(!favOnly||favs.has(d.name+'|'+d.addr)));
+  $('count').textContent=`${hit.length.toLocaleString()}곳`;
+  $('list').replaceChildren(...hit.slice(0,limit).map(d=>{
+    const li=el('li'),top=el('div','','top'),key=d.name+'|'+d.addr,on=favs.has(key);
+    const star=el('button',on?'★ 찜':'☆ 찜','star');star.setAttribute('aria-pressed',on);
+    star.onclick=()=>{on?favs.delete(key):favs.add(key);try{localStorage.setItem('favs',JSON.stringify([...favs]))}catch(e){}render()};
+    top.append(el('span',d.name,'name'),star);
+    li.append(top,el('p',[d.field,d.course,d.level.length?d.level.join('·')+'(추정)':''].filter(Boolean).join(' · ')),el('p',[d.addr,d.tel,d.fee&&'교습비 '+d.fee].filter(Boolean).join(' · '),'muted'));
+    {const s=encodeURIComponent(d.name+' 분당'),links=el('div','','links');
+      links.append(link('후기 검색(네이버)','https://search.naver.com/search.naver?query='+s+encodeURIComponent(' 후기')),link('후기 검색(구글)','https://www.google.com/search?q='+s+encodeURIComponent(' 후기')),link('지도에서 보기','https://map.naver.com/p/search/'+s));li.append(links)}
+    return li}));
+  if(!hit.length)$('list').append(el('li','조건에 맞는 학원이 없어요. 대상이나 동네 조건을 풀어보세요.'));
+  $('more').hidden=hit.length<=limit;
+}
+$('q').oninput=$('field').onchange=$('level').onchange=()=>{limit=50;render()};
+$('more').onclick=()=>{limit+=50;render()};
+$('favonly').onclick=e=>{favOnly=!favOnly;e.target.setAttribute('aria-pressed',favOnly);render()};
+fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  data=j.academies.map(d=>({...d,tel:'',dong:dongOf(d.addr),level:levelOf(d.name+' '+d.course)}));
+  setup();$('status').textContent=`${j.updated} 기준 · 분당구 ${data.length.toLocaleString()}곳`;
+}).catch(()=>$('status').textContent='학원 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.');
+setup();
+</script>
+</body>
+</html>
