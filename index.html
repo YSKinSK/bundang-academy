@@ -43,17 +43,22 @@ summary{cursor:pointer;color:var(--accent)}
 .tabs button{padding:12px;font-weight:600}
 #map{height:60vh;min-height:360px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .guide{font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .bar>*{min-width:0;width:100%;height:40px;padding:6px 8px;font-size:14px}
 .bar button{white-space:nowrap}
 #q{-webkit-appearance:none;appearance:none;text-align:center;padding-inline:2px;letter-spacing:-.03em}
 #q::-webkit-search-cancel-button{display:none}
-@media(max-width:480px){.bar>*{font-size:12px;padding:4px}}
+@media(max-width:480px){.bar{gap:4px}.bar>*{font-size:11px;padding:2px;letter-spacing:-.04em}}
 .mapwrap{position:relative}
 #locate{position:absolute;left:10px;bottom:34px;z-index:100;font-weight:600;box-shadow:0 1px 6px rgba(0,0,0,.25)}
 .me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25)}
 .tabs button{padding:8px}
 #map{height:68vh}
+.red{color:#d93025}
+#picked:empty{display:none}
+.pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#1d6b52;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}
+.pin.fav{background:#d93025}
+.pin.sel{width:30px;height:30px;border-color:#ffd23f;border-width:3px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>body{margin:0;padding-block:24px 48px}</style>
@@ -65,19 +70,20 @@ summary{cursor:pointer;color:var(--accent)}
   <p class="muted">학부모를 위한 무료 학원 정보 · <a href="https://blog.naver.com/quincy312" target="_blank" rel="noopener">운영자 블로그</a></p>
 </header>
 
-<p id="status" class="muted" role="status">학원 정보를 불러오는 중이에요…</p>
+<p id="status" class="muted" role="status">학원 정보를 불러오고 있습니다.</p>
 
 <nav class="tabs" aria-label="보기 방식">
   <button id="tab-map" aria-pressed="true">🗺️ 지도로 보기</button>
   <button id="tab-list" aria-pressed="false">📋 목록으로 보기</button>
 </nav>
-<p class="guide">처음 화면은 <b>지도로 보기 · 정자동 · 수학</b>으로 설정돼 있어요. 과목과 동네를 바꾸고 지도의 핀을 누르면 학원 정보가 나와요. 학원이름 검색과 찜한 곳만은 분당 전체에서 찾아요.</p>
+<p class="guide"><b>과목</b>이나 <b>동네</b>를 고르면 지도에 학원 핀이 나타나고, 아래에 목록이 표시됩니다. 핀을 누르면 그 건물의 학원만, 다시 누르면 전체 목록이 보입니다. <b>내 위치</b>를 누르면 반경 500m의 학원만 나옵니다. ★ 찜한 학원은 <b class="red">빨간 핀</b>입니다.</p>
 
 <div class="bar">
   <input id="q" type="search" placeholder="학원이름 검색" aria-label="학원이름 검색">
   <select id="subject" aria-label="과목"></select>
   <select id="dong" aria-label="동네"></select>
   <button id="favonly" aria-pressed="false" >찜한 곳만</button>
+  <button id="reset">초기화</button>
 </div>
 <p id="count" class="muted"></p>
 
@@ -87,7 +93,9 @@ summary{cursor:pointer;color:var(--accent)}
     <div id="map"></div>
     <button id="locate">📍 내 위치</button>
   </div>
-  <ul id="picked" style="margin-top:12px"></ul>
+  <p id="pickedtitle" style="margin:12px 0 6px;font-weight:600" hidden></p>
+  <ul id="picked"></ul>
+  <button id="mapmore" style="margin-top:12px" hidden>20곳 더 보기</button>
 </section>
 
 <section id="listview" hidden>
@@ -96,8 +104,12 @@ summary{cursor:pointer;color:var(--accent)}
 </section>
 
 <footer class="muted">
-  <p>출처: 나이스 교육정보 개방 포털 학원교습소정보. 폐원·이전·수강료 변동이 늦게 반영될 수 있으니 등록 전에 학원에 확인하세요.</p>
-  <p>과목 분류는 학원명·교습과정·교습비에 적힌 글자로 추정한 것이라 빠지는 곳이 있을 수 있어요. 지도 위치는 도로명주소로 찾은 건물 위치입니다. 후기 링크는 외부 검색 결과로 연결되며 이 사이트가 내용을 검증하지 않아요.</p>
+  <p id="source">출처: 나이스 교육정보 개방 포털 학원교습소정보.</p>
+  <p><b>※ 확인하시기 바랍니다.</b></p>
+  <p>폐원·이전·수강료 변동이 늦게 반영될 수 있으므로 등록 전에 학원에 확인하시기 바랍니다.</p>
+  <p>과목 분류는 학원명·교습과정·교습비에 적힌 글자로 추정한 것이어서 빠지는 곳이 있을 수 있습니다.</p>
+  <p>지도 위치는 도로명주소로 찾은 건물 위치입니다.</p>
+  <p>후기 링크는 외부 검색 결과로 연결되며, 이 사이트는 그 내용을 검증하지 않습니다.</p>
 </footer>
 </main>
 
@@ -114,7 +126,7 @@ function feeBox(t){const box=el('div','','fee');if(!t){box.append(el('span','교
   box.append(el('strong','교습비'),...items.slice(0,4).map(row));
   if(items.length>4){const more=el('details');more.append(el('summary',`${items.length-4}개 과정 더 보기`),...items.slice(4).map(row));box.append(more)}
   return box}
-let data=[],favOnly=false,limit=50,favs=new Set(),view='map';
+let near=null,data=[],favOnly=false,limit=50,mapLimit=20,current=[],picked=null,favs=new Set(),view='map';
 try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'))}catch(e){}
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
@@ -123,28 +135,80 @@ function card(d){
   const li=el('li'),top=el('div','','top'),key=d.name+'|'+d.addr,on=favs.has(key);
   const star=el('button',on?'★ 찜':'☆ 찜','star');star.setAttribute('aria-pressed',on);
   star.onclick=()=>{favs.has(key)?favs.delete(key):favs.add(key);const now=favs.has(key);star.textContent=now?'★ 찜':'☆ 찜';star.setAttribute('aria-pressed',now);
-    try{localStorage.setItem('favs',JSON.stringify([...favs]))}catch(e){}if(favOnly)render()};
+    try{localStorage.setItem('favs',JSON.stringify([...favs]))}catch(e){}paintPins();if(favOnly)render()};
   top.append(el('span',d.name,'name'),star);
   const s=encodeURIComponent(d.name+' 분당'),links=el('div','','links');
   links.append(link('후기 검색(구글)','https://www.google.com/search?q='+s+encodeURIComponent(' 후기')),link('네이버 지도','https://map.naver.com/p/search/'+s));
+  if(near&&d.dist!=null)top.firstChild.append(el('span',` · 약 ${d.dist}m`,'muted'));
   li.append(top,el('p',[d.field,d.course].filter(Boolean).join(' · ')),el('p',d.addr,'muted'),feeBox(d.fee),links);
   return li;
 }
+const NEAR=500; /* 내 위치 기준 반경(m) */
+const isActive=()=>!!(near||$('q').value.trim()||$('subject').value||$('dong').value||favOnly);
 function filtered(){
-  const q=$('q').value.replace(/\s/g,'').toLowerCase(),dong=$('dong').value,subject=$('subject').value;
+  const q=$('q').value.replace(/\s/g,'').toLowerCase(),dong=near?'':$('dong').value,subject=$('subject').value;
   const wide=q||favOnly; /* 이름 검색과 찜한 곳은 분당 전체에서 */
-  return data.filter(d=>(wide||!dong||d.dong===dong)&&(wide||!subject||d.subjects.includes(subject))&&(!q||d.key.includes(q))&&(!favOnly||favs.has(d.name+'|'+d.addr)));
+  return data.filter(d=>(wide||!dong||dong==='*'||d.dong===dong)&&(wide||!subject||subject==='*'||d.subjects.includes(subject))&&(!q||d.key.includes(q))&&(!favOnly||favs.has(d.name+'|'+d.addr)));
 }
-function render(move){
+function meters(a,b){
+  const r=Math.PI/180,x=(b.lng-a.lng)*r*Math.cos((a.lat+b.lat)*r/2),y=(b.lat-a.lat)*r;
+  return Math.round(Math.hypot(x,y)*6371000);
+}
+/* 학원들의 좌표를 모두 모은 뒤에 돌려줍니다. 저장된 좌표가 있으면 바로 끝납니다 */
+async function positions(list,me){
+  const out=new Map(),rest=new Set();
+  list.forEach(d=>d.lat?out.set(d.road,{lat:d.lat,lng:d.lng}):rest.add(d.road));
+  const todo=[...rest].filter(road=>!out.has(road));
+  if(todo.length){
+    await loadSdk();
+    for(let i=0;i<todo.length;i+=8){
+      if(me!==run||authFailed)return out;
+      $('mapmsg').textContent=`학원 위치를 확인하고 있습니다. ${i}/${todo.length}`;
+      const part=todo.slice(i,i+8),pos=await Promise.all(part.map(locate));
+      part.forEach((road,k)=>{if(pos[k])out.set(road,pos[k])});
+    }
+  }
+  return out;
+}
+async function render(move){
+  const me=++run,msg=t=>$('mapmsg').textContent=t;
   $('tab-map').setAttribute('aria-pressed',view==='map');$('tab-list').setAttribute('aria-pressed',view==='list');
   $('mapview').hidden=view!=='map';$('listview').hidden=view!=='list';
-  const hit=filtered();
-  $('count').textContent=`${hit.length.toLocaleString()}곳`;
+  markers.forEach(m=>m.setMap(null));markers=[];picked=null;mapLimit=20;current=[];msg('');showList();
+  const active=isActive();
+  let hit=filtered(),pos=new Map(),failed='';
+  $('count').textContent='';$('list').replaceChildren();$('more').hidden=true;
+  if(view==='map'){
+    if(!window.NAVER_KEY)failed='지도 키가 등록되지 않았습니다. 목록으로 보기를 이용하시기 바랍니다.';
+    else if(authFailed)failed=AUTH_MSG;
+    else{try{await ensureMap()}catch(e){failed='지도를 불러오지 못했습니다. 잠시 후 다시 시도하시기 바랍니다.'}}
+    if(me!==run)return;
+    msg(failed);
+  }
+  if(active&&(near||(view==='map'&&!failed))){
+    try{pos=await positions(hit,me)}catch(e){failed='학원 위치를 확인하지 못했습니다. 잠시 후 다시 시도하시기 바랍니다.'}
+    if(me!==run)return;
+  }
+  if(near){
+    hit=hit.filter(d=>pos.has(d.road)).map(d=>({...d,dist:meters(near,pos.get(d.road))})).filter(d=>d.dist<=NEAR).sort((a,b)=>a.dist-b.dist);
+  }
+  $('count').textContent=view==='map'&&!active?'':near?`내 위치 반경 ${NEAR}m · ${hit.length.toLocaleString()}곳`:`${hit.length.toLocaleString()}곳`;
   if(view==='list'){
     $('list').replaceChildren(...hit.slice(0,limit).map(card));
-    if(!hit.length)$('list').append(el('li','조건에 맞는 학원이 없어요. 과목이나 동네 조건을 풀어보세요.'));
+    if(!hit.length)$('list').append(el('li',failed||(near?`내 위치 반경 ${NEAR}m 안에 조건에 맞는 학원이 없습니다.`:'조건에 맞는 학원이 없습니다. 과목이나 동네 조건을 바꾸시기 바랍니다.')));
     $('more').hidden=hit.length<=limit;
-  }else if(data.length)drawMap(hit,move);
+  }else{
+    current=active?hit:[];showList();
+    if(failed)msg(failed);else drawPins(current,pos,move);
+  }
+}
+/* 지도 아래 목록: 고른 핀이 있으면 그 건물만, 없으면 조건에 맞는 전체 */
+function showList(){
+  const list=picked?picked.list:current;
+  $('pickedtitle').hidden=!list.length;
+  $('pickedtitle').textContent=picked?`선택한 건물의 학원 ${list.length}곳`:`학원 목록 ${list.length.toLocaleString()}곳`;
+  $('picked').replaceChildren(...list.slice(0,mapLimit).map(card));
+  $('mapmore').hidden=list.length<=mapLimit;
 }
 
 /* 지도: 좌표는 저장하지 않고 화면을 열 때마다 네이버에 실시간으로 묻습니다 */
@@ -152,7 +216,7 @@ const ZOOM=16; /* 네이버 지도 6~21의 16단계 중 11번째 */
 let meMarker;
 let sdk,map,markers=[],run=0,authFailed=false;
 const found=new Map(),pending=new Map();
-const AUTH_MSG='네이버 지도 인증에 실패했어요. Client ID와 Web 서비스 URL 등록을 확인해 주세요.';
+const AUTH_MSG='네이버 지도 인증에 실패했습니다. Client ID와 Web 서비스 URL 등록을 확인하시기 바랍니다.';
 window.navermap_authFailure=()=>{authFailed=true;run++;$('mapmsg').textContent=AUTH_MSG};
 function loadSdk(){
   return sdk||(sdk=new Promise((ok,fail)=>{
@@ -173,7 +237,7 @@ function locate(road){
     naver.maps.Service.geocode({query:road},(status,res)=>{
       clearTimeout(timer);
       if(status!==naver.maps.Service.Status.OK){finish(null);return}
-      const a=res.v2.addresses[0],pos=a?new naver.maps.LatLng(Number(a.y),Number(a.x)):null;
+      const a=res.v2.addresses[0],pos=a?{lat:Number(a.y),lng:Number(a.x)}:null;
       found.set(road,pos);finish(pos);
     });
   });
@@ -184,52 +248,59 @@ async function ensureMap(){
   if(!map)map=new naver.maps.Map('map',{center:new naver.maps.LatLng(37.3670,127.1083) /* 정자역 부근 */,zoom:ZOOM,minZoom:6,maxZoom:21,zoomControl:true});
   map.autoResize();
 }
+function showMe(){
+  if(!map||!near)return;
+  const pos=new naver.maps.LatLng(near.lat,near.lng);
+  if(meMarker)meMarker.setMap(null);
+  meMarker=new naver.maps.Marker({map,position:pos,title:'내 위치',zIndex:1000,icon:{content:'<div class="me"></div>',anchor:new naver.maps.Point(9,9)}});
+  map.setCenter(pos);map.setZoom(ZOOM);
+}
+function leaveNear(){near=null;if(meMarker){meMarker.setMap(null);meMarker=null}}
 function goHere(){
   const msg=t=>$('mapmsg').textContent=t;
-  if(!map){msg('지도가 열린 뒤에 눌러 주세요.');return}
-  if(!navigator.geolocation){msg('이 브라우저는 위치 확인을 지원하지 않아요.');return}
-  msg('내 위치를 확인하는 중이에요…');
+  if(!navigator.geolocation){msg('이 브라우저는 위치 확인을 지원하지 않습니다.');return}
+  msg('내 위치를 확인하고 있습니다.');
   navigator.geolocation.getCurrentPosition(p=>{
-    const pos=new naver.maps.LatLng(p.coords.latitude,p.coords.longitude);
-    if(meMarker)meMarker.setMap(null);
-    meMarker=new naver.maps.Marker({map,position:pos,title:'내 위치',zIndex:1000,icon:{content:'<div class="me"></div>',anchor:new naver.maps.Point(9,9)}});
-    map.setCenter(pos);map.setZoom(ZOOM);
-    msg('내 위치(파란 점) 주변을 보여드려요.');
-  },e=>msg(e.code===1?'위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요.':'내 위치를 확인하지 못했어요. 잠시 후 다시 눌러 주세요.'),{enableHighAccuracy:true,timeout:10000});
+    near={lat:p.coords.latitude,lng:p.coords.longitude};
+    $('q').value='';$('dong').value='';favOnly=false;$('favonly').setAttribute('aria-pressed',false);limit=50;
+    showMe();render();
+  },e=>msg(e.code===1?'위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용하시기 바랍니다.':'내 위치를 확인하지 못했습니다. 잠시 후 다시 누르시기 바랍니다.'),{enableHighAccuracy:true,timeout:10000});
 }
-function showPicked(list){$('picked').replaceChildren(...list.map(card));$('picked').scrollIntoView({behavior:'smooth',block:'nearest'})}
-async function drawMap(hit,move){
-  const me=++run,msg=t=>$('mapmsg').textContent=t;
-  $('picked').replaceChildren();
-  if(!window.NAVER_KEY){msg('지도 키가 아직 등록되지 않았어요. 목록으로 보기를 이용해 주세요.');return}
-  if(authFailed){msg(AUTH_MSG);return}
-  if(!map)msg('지도를 불러오는 중이에요…');
-  try{await ensureMap()}catch(e){if(me===run)msg('지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');return}
-  if(me!==run)return;
-  markers.forEach(m=>m.setMap(null));markers=[];
+const isFav=list=>list.some(d=>favs.has(d.name+'|'+d.addr));
+function pinIcon(m){
+  const sel=picked===m,size=sel?15:11;
+  return {content:`<div class="pin${isFav(m.list)?' fav':''}${sel?' sel':''}"></div>`,anchor:new naver.maps.Point(size,size*2)};
+}
+function paintPins(){markers.forEach(m=>{m.setIcon(pinIcon(m));m.setZIndex(picked===m?900:isFav(m.list)?500:100)})}
+function pick(m){
+  picked=picked===m?null:m;mapLimit=20;
+  paintPins();showList();
+  if(picked)$('pickedtitle').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+/* 위치가 모두 준비된 뒤 핀을 한 번에 올립니다 */
+function drawPins(hit,pos,move){
+  const msg=t=>$('mapmsg').textContent=t;
+  if(!isActive()){msg('');return}
+  showMe();
   const groups=new Map();
   hit.forEach(d=>{if(!groups.has(d.road))groups.set(d.road,[]);groups.get(d.road).push(d)});
-  const all=[...groups];
   let miss=0;
   const points=[];
-  for(let i=0;i<all.length;i+=8){
-    msg(`핀을 표시하는 중이에요… ${i}/${all.length}`);
-    const part=all.slice(i,i+8),pos=await Promise.all(part.map(([road])=>locate(road)));
-    if(me!==run||authFailed)return;
-    part.forEach(([,list],k)=>{
-      if(!pos[k]){miss+=list.length;return}
-      const m=new naver.maps.Marker({map,position:pos[k],title:list.length>1?`${list[0].name} 외 ${list.length-1}곳`:list[0].name});
-      naver.maps.Event.addListener(m,'click',()=>showPicked(list));
-      markers.push(m);
-      points.push(pos[k]);
-    });
-  }
-  if(move&&points.length){
+  groups.forEach((list,road)=>{
+    const p=pos.get(road);
+    if(!p){miss+=list.length;return}
+    const m=new naver.maps.Marker({map,position:new naver.maps.LatLng(p.lat,p.lng),title:list.length>1?`${list[0].name} 외 ${list.length-1}곳`:list[0].name});
+    m.list=list;
+    naver.maps.Event.addListener(m,'click',()=>pick(m));
+    markers.push(m);points.push(p);
+  });
+  paintPins();
+  if(move&&!near&&points.length){
     const mid=v=>v.sort((a,b)=>a-b)[v.length>>1];
-    map.setCenter(new naver.maps.LatLng(mid(points.map(x=>x.lat())),mid(points.map(x=>x.lng()))));map.setZoom(ZOOM);
+    map.setCenter(new naver.maps.LatLng(mid(points.map(x=>x.lat)),mid(points.map(x=>x.lng))));map.setZoom(ZOOM);
   }
-  msg(!hit.length?'조건에 맞는 학원이 없어요.':[`핀 ${markers.length}개(건물 기준). 핀을 누르면 학원 정보가 아래에 나와요.`,
-    miss?`위치를 못 찾은 ${miss}곳은 목록에서 확인해 주세요.`:''].filter(Boolean).join(' '));
+  msg(!hit.length?(near?`내 위치 반경 ${NEAR}m 안에 조건에 맞는 학원이 없습니다.`:'조건에 맞는 학원이 없습니다.'):[`핀 ${markers.length}개(건물 기준)를 표시했습니다. 핀을 누르면 그 건물의 학원만 아래에 나옵니다.`,
+    miss?`위치를 찾지 못한 ${miss}곳은 목록에서 확인하시기 바랍니다.`:''].filter(Boolean).join(' '));
 }
 
 function setView(v){view=v;render()}
@@ -237,23 +308,30 @@ $('tab-map').onclick=()=>setView('map');
 $('tab-list').onclick=()=>setView('list');
 $('locate').onclick=goHere;
 let timer;
-$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{limit=50;render(!!$('q').value.trim())},400)};
+$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{leaveNear();limit=50;render(!!$('q').value.trim())},400)};
 $('subject').onchange=()=>{limit=50;render()};
-$('dong').onchange=()=>{limit=50;render(!!$('dong').value)};
-$('favonly').onclick=e=>{favOnly=!favOnly;e.target.setAttribute('aria-pressed',favOnly);limit=50;render(favOnly)};
+$('dong').onchange=()=>{leaveNear();limit=50;render(!['','*'].includes($('dong').value))};
+$('favonly').onclick=e=>{leaveNear();favOnly=!favOnly;e.target.setAttribute('aria-pressed',favOnly);limit=50;render(favOnly)};
+$('reset').onclick=()=>{
+  clearTimeout(timer);
+  $('q').value='';$('subject').value='';$('dong').value='';favOnly=false;$('favonly').setAttribute('aria-pressed',false);limit=50;
+  leaveNear();
+  if(map){map.setCenter(new naver.maps.LatLng(37.3670,127.1083));map.setZoom(ZOOM)}
+  render();
+};
+$('mapmore').onclick=()=>{mapLimit+=20;showList()};
 $('more').onclick=()=>{limit+=50;render()};
-$('subject').replaceChildren(new Option('전체 과목',''),...Object.keys(SUBJECTS).sort((a,b)=>a.localeCompare(b,'ko')).map(k=>new Option(k,k)));
-$('subject').value='수학';
-$('dong').replaceChildren(new Option('전체 동네',''),new Option('정자동','정자동'));
-$('dong').value='정자동';
+$('subject').replaceChildren(new Option('과목',''),new Option('전체 과목','*'),...Object.keys(SUBJECTS).sort((a,b)=>a.localeCompare(b,'ko')).map(k=>new Option(k,k)));
+$('dong').replaceChildren(new Option('동네',''));
+render();
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   data=j.academies.map(d=>{const text=[d.name,d.course,d.field,d.fee].join(' ').toLowerCase();return {...d,key:d.name.replace(/\s/g,'').toLowerCase(),subjects:subjectsOf(text),dong:dongOf(d.addr),road:roadOf(d.addr)}});
   const n={};data.forEach(d=>n[d.dong]=(n[d.dong]||0)+1);
   const names=Object.keys(n).sort((a,b)=>(a==='동 미표기')-(b==='동 미표기')||a.localeCompare(b,'ko'));
-  $('dong').replaceChildren(new Option('전체 동네',''),...names.map(d=>new Option(d,d)));
-  $('dong').value=n['정자동']?'정자동':'';
+  $('dong').replaceChildren(new Option('동네',''),new Option('전체 동네','*'),...names.map(d=>new Option(d,d)));
+  if(data.some(d=>d.lat))$('source').textContent+=' 위치 좌표: 행정안전부.';
   $('status').textContent=`${j.updated} 기준 · 분당구 ${data.length.toLocaleString()}곳`;render();
-}).catch(()=>$('status').textContent='학원 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.');
+}).catch(()=>$('status').textContent='학원 정보를 불러오지 못했습니다. 잠시 후 다시 열어 보시기 바랍니다.');
 </script>
 </body>
 </html>
