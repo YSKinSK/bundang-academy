@@ -27,6 +27,8 @@ jobs:
       - name: 학원 데이터 가져오기
         env:
           NEIS_KEY: ${{ secrets.NEIS_KEY }}
+          JUSO_SEARCH_KEY: ${{ secrets.JUSO_SEARCH_KEY }}
+          JUSO_COORD_KEY: ${{ secrets.JUSO_COORD_KEY }}
         run: python3 fetch.py
       - run: cp index.html _site/
       - uses: actions/configure-pages@v5
