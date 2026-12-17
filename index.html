@@ -17,7 +17,7 @@ window.NAVER_KEY = "qkxw30lp4q";
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-h1{font:400 30px/1.3 var(--head);margin:0}
+h1{font:400 clamp(24px,7vw,30px)/1.3 var(--head);margin:0}
 h2{font:400 19px var(--head);margin:0 0 8px}
 p{margin:0}.muted{color:var(--muted);font-size:13px}
 a{color:var(--accent)}
@@ -43,18 +43,26 @@ summary{cursor:pointer;color:var(--accent)}
 .tabs button{padding:12px;font-weight:600}
 #map{height:60vh;min-height:360px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .guide{font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.bar>*{min-width:0;width:100%;height:40px;padding:6px 8px;font-size:14px}
-.bar button{white-space:nowrap}
-#q{-webkit-appearance:none;appearance:none;text-align:center;padding-inline:2px;letter-spacing:-.03em}
-#q::-webkit-search-cancel-button{display:none}
-@media(max-width:480px){.bar{gap:4px}.bar>*{font-size:11px;padding:2px;letter-spacing:-.04em}}
+.bar{display:flex;flex-direction:column;gap:8px}
+.row1{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;margin:0}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bar input,.bar select,.bar button{height:44px;font-size:16px}
+.sbox{position:relative;min-width:0}
+.sbox input{width:100%;padding:0 46px 0 12px;-webkit-appearance:none;appearance:none}
+.sbox input::-webkit-search-cancel-button{display:none}
+#sbtn{position:absolute;right:2px;top:2px;width:40px;height:40px;padding:0;border:0;background:transparent;font-size:18px}
+.iconbtn{padding:0;font-size:20px;line-height:1}
+.row2 select{width:100%;padding:0 8px}
 .mapwrap{position:relative}
-#locate{position:absolute;left:10px;bottom:34px;z-index:100;font-weight:600;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+#locate{position:absolute;left:10px;top:10px;height:40px;z-index:100;font-weight:600;box-shadow:0 1px 6px rgba(0,0,0,.25)}
 .me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25)}
-.tabs button{padding:8px}
-#map{height:68vh}
+.tabs button{padding:8px;min-height:44px}
+#map{height:68vh;height:68dvh}
 .red{color:#d93025}
+.mapcard{position:absolute;left:8px;right:8px;bottom:8px;z-index:150;max-height:45%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.3);padding:0 12px 4px}
+.mapcard ul{border-top:0}.mapcard li{padding:8px 0}.mapcard li:last-child{border-bottom:0}
+.cardhead{position:sticky;top:0;z-index:1;background:var(--panel);display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+.cardhead .x{width:36px;height:36px;padding:0;font-size:16px}
 #picked:empty{display:none}
 .pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#1d6b52;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}
 .pin.fav{background:#d93025}
@@ -67,7 +75,6 @@ summary{cursor:pointer;color:var(--accent)}
 <main>
 <header>
   <h1>분당 학원 길잡이</h1>
-  <p class="muted">학부모를 위한 무료 학원 정보 · <a href="https://blog.naver.com/quincy312" target="_blank" rel="noopener">운영자 블로그</a></p>
 </header>
 
 <p id="status" class="muted" role="status">학원 정보를 불러오고 있습니다.</p>
@@ -76,14 +83,21 @@ summary{cursor:pointer;color:var(--accent)}
   <button id="tab-map" aria-pressed="true">🗺️ 지도로 보기</button>
   <button id="tab-list" aria-pressed="false">📋 목록으로 보기</button>
 </nav>
-<p class="guide"><b>과목</b>이나 <b>동네</b>를 고르면 지도에 학원 핀이 나타나고, 아래에 목록이 표시됩니다. 핀을 누르면 그 건물의 학원만, 다시 누르면 전체 목록이 보입니다. <b>내 위치</b>를 누르면 반경 500m의 학원만 나옵니다. ★ 찜한 학원은 <b class="red">빨간 핀</b>입니다.</p>
+<p class="guide"><b>과목 구분</b>·<b>동 구분</b>을 고르거나 학원이름을 검색하면 지도에 학원 핀이 나타나고, 아래에 목록이 표시됩니다. 핀을 누르면 지도 위에 학원 카드가 나오고, 같은 핀을 다시 누르면 사라집니다. <b>내 위치</b>를 누르면 반경 500m의 학원만 나옵니다. ⭐ 찜한 학원은 <b class="red">빨간 핀</b>입니다.</p>
 
 <div class="bar">
-  <input id="q" type="search" placeholder="학원이름 검색" aria-label="학원이름 검색">
-  <select id="subject" aria-label="과목"></select>
-  <select id="dong" aria-label="동네"></select>
-  <button id="favonly" aria-pressed="false" >찜한 곳만</button>
-  <button id="reset">초기화</button>
+  <form id="sform" class="row1" role="search">
+    <div class="sbox">
+      <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="학원이름 검색" aria-label="학원이름 검색">
+      <button type="submit" id="sbtn" aria-label="검색" title="검색">🔍</button>
+    </div>
+    <button type="button" id="favonly" class="iconbtn" aria-pressed="false" aria-label="찜한 곳만 보기" title="찜한 곳만 보기">⭐</button>
+    <button type="button" id="reset" class="iconbtn" aria-label="초기화" title="초기화">🔄</button>
+  </form>
+  <div class="row2">
+    <select id="subject" aria-label="과목 구분"></select>
+    <select id="dong" aria-label="동 구분"></select>
+  </div>
 </div>
 <p id="count" class="muted"></p>
 
@@ -92,6 +106,7 @@ summary{cursor:pointer;color:var(--accent)}
   <div class="mapwrap">
     <div id="map"></div>
     <button id="locate">📍 내 위치</button>
+    <div id="mapcard" class="mapcard" hidden></div>
   </div>
   <p id="pickedtitle" style="margin:12px 0 6px;font-weight:600" hidden></p>
   <ul id="picked"></ul>
@@ -126,7 +141,7 @@ function feeBox(t){const box=el('div','','fee');if(!t){box.append(el('span','교
   box.append(el('strong','교습비'),...items.slice(0,4).map(row));
   if(items.length>4){const more=el('details');more.append(el('summary',`${items.length-4}개 과정 더 보기`),...items.slice(4).map(row));box.append(more)}
   return box}
-let near=null,data=[],favOnly=false,limit=50,mapLimit=20,current=[],picked=null,favs=new Set(),view='map';
+let near=null,query='',data=[],favOnly=false,limit=50,mapLimit=20,current=[],picked=null,favs=new Set(),view='map';
 try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'))}catch(e){}
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
@@ -144,9 +159,9 @@ function card(d){
   return li;
 }
 const NEAR=500; /* 내 위치 기준 반경(m) */
-const isActive=()=>!!(near||$('q').value.trim()||$('subject').value||$('dong').value||favOnly);
+const isActive=()=>!!(near||query||$('subject').value||$('dong').value||favOnly);
 function filtered(){
-  const q=$('q').value.replace(/\s/g,'').toLowerCase(),dong=near?'':$('dong').value,subject=$('subject').value;
+  const q=query.replace(/\s/g,'').toLowerCase(),dong=near?'':$('dong').value,subject=$('subject').value;
   const wide=q||favOnly; /* 이름 검색과 찜한 곳은 분당 전체에서 */
   return data.filter(d=>(wide||!dong||dong==='*'||d.dong===dong)&&(wide||!subject||subject==='*'||d.subjects.includes(subject))&&(!q||d.key.includes(q))&&(!favOnly||favs.has(d.name+'|'+d.addr)));
 }
@@ -174,7 +189,7 @@ async function render(move){
   const me=++run,msg=t=>$('mapmsg').textContent=t;
   $('tab-map').setAttribute('aria-pressed',view==='map');$('tab-list').setAttribute('aria-pressed',view==='list');
   $('mapview').hidden=view!=='map';$('listview').hidden=view!=='list';
-  markers.forEach(m=>m.setMap(null));markers=[];picked=null;mapLimit=20;current=[];msg('');showList();
+  markers.forEach(m=>m.setMap(null));markers=[];picked=null;mapLimit=20;current=[];msg('');showList();showCard();
   const active=isActive();
   let hit=filtered(),pos=new Map(),failed='';
   $('count').textContent='';$('list').replaceChildren();$('more').hidden=true;
@@ -203,6 +218,23 @@ async function render(move){
   }
 }
 /* 지도 아래 목록: 고른 핀이 있으면 그 건물만, 없으면 조건에 맞는 전체 */
+function showList(){
+  const list=current;
+  $('pickedtitle').hidden=!list.length;
+  $('pickedtitle').textContent=`학원 목록 ${list.length.toLocaleString()}곳`;
+  $('picked').replaceChildren(...list.slice(0,mapLimit).map(card));
+  $('mapmore').hidden=list.length<=mapLimit;
+}
+/* 핀을 누르면 지도 위에 그 건물의 학원 카드를 보여 줍니다 */
+function showCard(){
+  const box=$('mapcard');
+  if(!picked){box.hidden=true;box.replaceChildren();return}
+  const head=el('div','','cardhead'),x=el('button','✕','x');
+  x.type='button';x.setAttribute('aria-label','카드 닫기');x.onclick=()=>pick(picked);
+  head.append(el('span',`선택한 건물 · 학원 ${picked.list.length}곳`,'muted'),x);
+  const ul=el('ul');ul.append(...picked.list.map(card));
+  box.replaceChildren(head,ul);box.hidden=false;box.scrollTop=0;
+}
 function showList(){
   const list=picked?picked.list:current;
   $('pickedtitle').hidden=!list.length;
@@ -262,7 +294,7 @@ function goHere(){
   msg('내 위치를 확인하고 있습니다.');
   navigator.geolocation.getCurrentPosition(p=>{
     near={lat:p.coords.latitude,lng:p.coords.longitude};
-    $('q').value='';$('dong').value='';favOnly=false;$('favonly').setAttribute('aria-pressed',false);limit=50;
+    $('q').value='';query='';$('dong').value='';favOnly=false;$('favonly').setAttribute('aria-pressed',false);limit=50;
     showMe();render();
   },e=>msg(e.code===1?'위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용하시기 바랍니다.':'내 위치를 확인하지 못했습니다. 잠시 후 다시 누르시기 바랍니다.'),{enableHighAccuracy:true,timeout:10000});
 }
@@ -273,9 +305,10 @@ function pinIcon(m){
 }
 function paintPins(){markers.forEach(m=>{m.setIcon(pinIcon(m));m.setZIndex(picked===m?900:isFav(m.list)?500:100)})}
 function pick(m){
-  picked=picked===m?null:m;mapLimit=20;
-  paintPins();showList();
-  if(picked)$('pickedtitle').scrollIntoView({behavior:'smooth',block:'nearest'});
+  picked=picked===m?null:m;
+  paintPins();showCard();
+  if(picked&&m.pos)map.panTo(m.pos);
+
 }
 /* 위치가 모두 준비된 뒤 핀을 한 번에 올립니다 */
 function drawPins(hit,pos,move){
@@ -289,8 +322,8 @@ function drawPins(hit,pos,move){
   groups.forEach((list,road)=>{
     const p=pos.get(road);
     if(!p){miss+=list.length;return}
-    const m=new naver.maps.Marker({map,position:new naver.maps.LatLng(p.lat,p.lng),title:list.length>1?`${list[0].name} 외 ${list.length-1}곳`:list[0].name});
-    m.list=list;
+    const ll=new naver.maps.LatLng(p.lat,p.lng),m=new naver.maps.Marker({map,position:ll,title:list.length>1?`${list[0].name} 외 ${list.length-1}곳`:list[0].name});
+    m.list=list;m.pos=ll;
     naver.maps.Event.addListener(m,'click',()=>pick(m));
     markers.push(m);points.push(p);
   });
@@ -299,7 +332,7 @@ function drawPins(hit,pos,move){
     const mid=v=>v.sort((a,b)=>a-b)[v.length>>1];
     map.setCenter(new naver.maps.LatLng(mid(points.map(x=>x.lat)),mid(points.map(x=>x.lng))));map.setZoom(ZOOM);
   }
-  msg(!hit.length?(near?`내 위치 반경 ${NEAR}m 안에 조건에 맞는 학원이 없습니다.`:'조건에 맞는 학원이 없습니다.'):[`핀 ${markers.length}개(건물 기준)를 표시했습니다. 핀을 누르면 그 건물의 학원만 아래에 나옵니다.`,
+  msg(!hit.length?(near?`내 위치 반경 ${NEAR}m 안에 조건에 맞는 학원이 없습니다.`:'조건에 맞는 학원이 없습니다.'):[`핀 ${markers.length}개(건물 기준)를 표시했습니다. 핀을 누르면 지도 위에 그 건물의 학원 카드가 나옵니다.`,
     miss?`위치를 찾지 못한 ${miss}곳은 목록에서 확인하시기 바랍니다.`:''].filter(Boolean).join(' '));
 }
 
@@ -308,27 +341,27 @@ $('tab-map').onclick=()=>setView('map');
 $('tab-list').onclick=()=>setView('list');
 $('locate').onclick=goHere;
 let timer;
-$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{leaveNear();limit=50;render(!!$('q').value.trim())},400)};
+$('sform').onsubmit=e=>{e.preventDefault();query=$('q').value.trim();leaveNear();limit=50;$('q').blur();render(!!query)};
 $('subject').onchange=()=>{limit=50;render()};
 $('dong').onchange=()=>{leaveNear();limit=50;render(!['','*'].includes($('dong').value))};
 $('favonly').onclick=e=>{leaveNear();favOnly=!favOnly;e.target.setAttribute('aria-pressed',favOnly);limit=50;render(favOnly)};
 $('reset').onclick=()=>{
   clearTimeout(timer);
-  $('q').value='';$('subject').value='';$('dong').value='';favOnly=false;$('favonly').setAttribute('aria-pressed',false);limit=50;
+  $('q').value='';query='';$('subject').value='';$('dong').value='';favOnly=false;$('favonly').setAttribute('aria-pressed',false);limit=50;
   leaveNear();
   if(map){map.setCenter(new naver.maps.LatLng(37.3670,127.1083));map.setZoom(ZOOM)}
   render();
 };
 $('mapmore').onclick=()=>{mapLimit+=20;showList()};
 $('more').onclick=()=>{limit+=50;render()};
-$('subject').replaceChildren(new Option('과목',''),new Option('전체 과목','*'),...Object.keys(SUBJECTS).sort((a,b)=>a.localeCompare(b,'ko')).map(k=>new Option(k,k)));
-$('dong').replaceChildren(new Option('동네',''));
+$('subject').replaceChildren(new Option('과목 구분',''),new Option('전체 과목','*'),...Object.keys(SUBJECTS).sort((a,b)=>a.localeCompare(b,'ko')).map(k=>new Option(k,k)));
+$('dong').replaceChildren(new Option('동 구분',''));
 render();
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   data=j.academies.map(d=>{const text=[d.name,d.course,d.field,d.fee].join(' ').toLowerCase();return {...d,key:d.name.replace(/\s/g,'').toLowerCase(),subjects:subjectsOf(text),dong:dongOf(d.addr),road:roadOf(d.addr)}});
   const n={};data.forEach(d=>n[d.dong]=(n[d.dong]||0)+1);
   const names=Object.keys(n).sort((a,b)=>(a==='동 미표기')-(b==='동 미표기')||a.localeCompare(b,'ko'));
-  $('dong').replaceChildren(new Option('동네',''),new Option('전체 동네','*'),...names.map(d=>new Option(d,d)));
+  $('dong').replaceChildren(new Option('동 구분',''),new Option('전체 동','*'),...names.map(d=>new Option(d,d)));
   if(data.some(d=>d.lat))$('source').textContent+=' 위치 좌표: 행정안전부.';
   $('status').textContent=`${j.updated} 기준 · 분당구 ${data.length.toLocaleString()}곳`;render();
 }).catch(()=>$('status').textContent='학원 정보를 불러오지 못했습니다. 잠시 후 다시 열어 보시기 바랍니다.');
