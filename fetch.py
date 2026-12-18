@@ -39,14 +39,19 @@ def fetch_all(key, getter=get_page):
 
 def collect(rows):
     academies = {}
-    diag = {"rows": 0, "flag": {}, "fee_text": 0, "flag_y_and_text": 0}
+    diag = {"rows": 0, "flag": {}, "fee_text": 0, "flag_y_and_text": 0, "tel": 0}
+    if rows:
+        print(f"[진단] 나이스 응답 항목 이름: {sorted(rows[0].keys())}")
     for r in rows:
         v = lambda k: str(r.get(k) or "").strip()
         addr = f"{v('FA_RDNMA')} {v('FA_RDNDA')}".strip()
         if "분당구" not in addr or any(w in v("REG_STTUS_NM") for w in ("폐원", "폐소", "휴원", "휴소", "말소")):
             continue
         a = academies.setdefault(v("ACA_ASNUM") or v("ACA_NM") + addr, {
-            "name": v("ACA_NM"), "addr": addr, "field": v("REALM_SC_NM"), "courses": [], "fees": []})
+            "name": v("ACA_NM"), "addr": addr, "field": v("REALM_SC_NM"), "courses": [], "fees": [], "tel": ""})
+        if not a["tel"]:  # 전화번호 항목 이름은 확인되지 않아 후보를 모두 살핍니다
+            a["tel"] = next((v(k) for k in r if "TEL" in k.upper() and v(k)), "")
+            diag["tel"] += bool(a["tel"])
         course = v("LE_CRSE_NM") or v("LE_CRSE_LIST_NM")
         if course and course not in a["courses"]:
             a["courses"].append(course)
@@ -60,10 +65,12 @@ def collect(rows):
             a["fees"].append(fee)
     print(f"[진단] 분당구 운영 행 {diag['rows']}건 · 교습비공개여부 분포 {diag['flag']} · "
           f"교습비 내용이 있는 행 {diag['fee_text']}건 · 공개(Y)이면서 내용 있는 행 {diag['flag_y_and_text']}건 · "
-          f"교습비 표시 학원 {sum(1 for a in academies.values() if a['fees'])}/{len(academies)}곳")
+          f"교습비 표시 학원 {sum(1 for a in academies.values() if a['fees'])}/{len(academies)}곳 · "
+          f"전화번호 있는 학원 {sum(1 for a in academies.values() if a['tel'])}/{len(academies)}곳")
     return sorted(
         ({"name": a["name"], "addr": a["addr"], "field": a["field"],
-          "course": ", ".join(a["courses"]), "fee": ", ".join(a["fees"])} for a in academies.values()),
+          "course": ", ".join(a["courses"]), "fee": ", ".join(a["fees"]),
+          **({"tel": a["tel"]} if a["tel"] else {})} for a in academies.values()),
         key=lambda x: x["name"])
 
 
@@ -166,6 +173,9 @@ def collect_dojos(text):
         seen.add((name, addr))
         item = {"name": name, "addr": addr, "field": DOJO_FIELD,
                 "course": pick(row, "업태구분명", "세부업태명", "종목"), "fee": ""}
+        tel = pick(row, "소재지전화", "소재지전화번호", "전화번호", "전화")
+        if tel:
+            item["tel"] = tel
         try:
             x, y = float(pick(row, "좌표정보(X)", "좌표정보(x)")), float(pick(row, "좌표정보(Y)", "좌표정보(y)"))
             lat, lng = tm_to_wgs84(x, y)

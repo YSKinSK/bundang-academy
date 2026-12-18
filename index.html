@@ -34,11 +34,23 @@ ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--fg)}
 li{border-bottom:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
 .top{display:flex;justify-content:space-between;gap:12px;align-items:start}
 .name{font-weight:600;font-size:16px;min-width:0}
-.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}
-.linkbtn{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 8px;border:1px solid var(--accent);border-radius:8px;background:var(--panel);color:var(--accent);font-size:14px;font-weight:600;text-decoration:none;text-align:center}
+.links{display:grid;grid-template-columns:1.35fr 1.35fr 1fr 1fr;gap:6px;margin-top:2px}
+.linkbtn{display:flex;align-items:center;justify-content:center;min-height:40px;padding:2px 4px;border:1px solid var(--accent);border-radius:8px;background:var(--panel);color:var(--accent);font-size:13px;line-height:1.25;font-weight:600;text-decoration:none;text-align:center;word-break:keep-all}
 .linkbtn:active{background:var(--accent);color:var(--on)}
 .namebox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
-.mapbtn{height:30px;padding:0 10px;font-size:13px;font-weight:600;border-color:var(--accent);color:var(--accent);flex:none}
+.mapbtn,.callbtn{height:30px;min-width:36px;padding:0 8px;font-size:16px;line-height:1;border-color:var(--accent);flex:none}
+.acts{display:flex;gap:6px;align-items:center;flex:none}
+.telgrp{display:inline-flex;align-items:center;gap:8px}
+.tel{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:60;max-width:90vw;text-align:center}
+#share{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#share[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:520px;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.sheet h3{margin:0;font-size:16px}
+.sheet .sname{margin:0;font-size:13px;color:var(--muted)}
+.shopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.shopts button{min-height:48px;font-size:15px;font-weight:600}
+.sheet .close{min-height:44px}
 .star{padding:2px 10px;flex:none}
 .fee{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .feerow{display:flex;justify-content:space-between;gap:12px}.feerow span{min-width:0}.feerow b{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -101,8 +113,8 @@ summary{cursor:pointer;color:var(--accent)}
 <section class="guide" aria-labelledby="guide-title">
   <h2 id="guide-title">📢 서비스 이용 안내 및 유의사항</h2>
   <ol>
-    <li>본 서비스는 나이스 교육정보 개방 포털에서 제공하는 공개 데이터를 기반으로 분당 지역 학원 정보를 수집·정리하여 제공합니다. 태권도장 등 체육도장은 구청에 신고하는 업종으로, 행정안전부 인허가 데이터에서 별도로 가져와 "체육도장(구청 신고)"로 구분하여 표시합니다.</li>
-    <li><b class="red">학원명 검색</b> 및 <b class="red">과목별·동별 분류</b> 기능을 통해 원하는 조건의 학원 정보와 후기를 조회할 수 있고, 별도 저장하고 싶은 학원은 카드섹션 내 ☆ 찜 버튼을 클릭하여 저장할 수 있습니다.</li>
+    <li>본 서비스는 나이스 교육정보 개방 포털 및 행정안전부에서 제공하는 공개 데이터, 구글 및 네이버 검색정보를 기반으로 제공됩니다.</li>
+    <li><b class="red">학원명 검색</b> 및 <b class="red">과목별·동별 분류</b> 기능을 통해 원하는 조건의 학원 정보와 후기를 조회할 수 있고, 별도 저장하고 싶은 학원은 카드섹션 내 ⭐ 찜 버튼을 클릭하여 저장할 수 있습니다.</li>
     <li>제공되는 정보는 데이터 갱신 시점에 따라 실제와 차이가 있을 수 있습니다. 폐원, 이전, 수강료 등 최신 정보는 해당 학원에서 다시 한 번 확인하시기 바랍니다.</li>
     <li>학원 후기 정보는 외부 검색 서비스를 연결하여 제공되며, 본 사이트는 후기 내용 및 정확성에 대해 별도 검증은 하지 않음을 안내드립니다.</li>
   </ol>
@@ -142,7 +154,7 @@ summary{cursor:pointer;color:var(--accent)}
 </section>
 
 <footer class="muted">
-  <p id="source">출처: 나이스 교육정보 개방 포털 학원교습소정보.</p>
+  <p id="source">출처: 나이스 교육정보 개방 포털(학원교습소정보) · 행정안전부(체육도장업, 위치 좌표) · 구글·네이버 검색</p>
 </footer>
 </main>
 
@@ -172,16 +184,78 @@ function card(d){
   const star=el('button',on?'★ 찜':'☆ 찜','star');star.setAttribute('aria-pressed',on);
   star.onclick=()=>{favs.has(key)?favs.delete(key):favs.add(key);const now=favs.has(key);star.textContent=now?'★ 찜':'☆ 찜';star.setAttribute('aria-pressed',now);
     try{localStorage.setItem('favs',JSON.stringify([...favs]))}catch(e){}paintPins();if(favOnly)render()};
-  const nameEl=el('span',d.name,'name'),go=el('button','지도보기','mapbtn'),nb=el('div','','namebox');
-  go.type='button';go.setAttribute('aria-label',d.name+' 지도에서 보기');go.onclick=()=>goTo(d);
-  nb.append(nameEl,go);top.append(nb,star);
+  const go=el('button','🗺️','mapbtn'),acts=el('div','','acts');
+  go.type='button';go.title='지도에서 보기';go.setAttribute('aria-label',d.name+' 지도에서 보기');go.onclick=()=>goTo(d);
+  acts.append(star,go);
+  const nameEl=el('span',d.name,'name'),nb=el('div','','namebox');
+  nb.append(nameEl);
+  if(d.tel){
+    const call=el('button','📞','callbtn');
+    call.type='button';call.title='전화걸기';call.setAttribute('aria-label',d.name+' 전화걸기');call.onclick=()=>callTo(d.tel);
+    const g=el('span','','telgrp');g.append(el('span',d.tel,'tel muted'),call);nb.append(g);
+  }
+  top.append(nb,acts);
   const s=encodeURIComponent(d.name+' 분당'),links=el('div','','links');
   links.append(link('구글 후기 검색','https://www.google.com/search?q='+s+encodeURIComponent(' 후기')),link('네이버 지도 이동','https://map.naver.com/p/search/'+s));
-  [...links.children].forEach(a=>a.className='linkbtn');
+  const route=el('button','길찾기'),share=el('button','공유하기');
+  route.type=share.type='button';route.onclick=()=>routeTo(d);share.onclick=()=>openShare(d);
+  links.append(route,share);
+  [...links.children].forEach(a=>a.classList.add('linkbtn'));
   if(near&&d.dist!=null)nameEl.append(el('span',` · 약 ${d.dist}m`,'muted'));
   li.append(top,el('p',[d.field,d.course].filter(Boolean).join(' · ')),el('p',d.addr,'muted'),isDojo(d)?dojoBox():feeBox(d.fee),links);
   return li;
 }
+/* 알림 */
+let toastTimer;
+function toast(t){let e=$('toast');if(!e){e=el('div','','');e.id='toast';e.setAttribute('role','status');document.body.append(e)}
+  e.textContent=t;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.hidden=true},2500)}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const x=document.createElement('textarea');x.value=t;x.style.position='fixed';x.style.opacity='0';document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();return ok}catch(e){return false}
+}
+/* 전화걸기: 번호를 복사하고 전화 앱을 엽니다 */
+function callTo(tel){
+  copyText(tel).then(ok=>toast(ok?'전화번호를 복사했습니다. 전화 앱을 엽니다.':'전화 앱을 엽니다.'));
+  location.href='tel:'+tel.replace(/[^0-9+]/g,'');
+}
+/* 길찾기: 네이버 지도 길찾기, 도착지는 해당 학원 */
+function routeTo(d){
+  const c=d.lat?{lat:d.lat,lng:d.lng}:found.get(d.road);
+  const url=c?`https://map.naver.com/p/directions/-/${c.lng},${c.lat},${encodeURIComponent(d.name)}/-/transit`
+             :'https://map.naver.com/p/search/'+encodeURIComponent(d.name+' 분당');
+  if(!c)toast('위치 정보가 없어 네이버 지도 검색 화면으로 이동합니다.');
+  window.open(url,'_blank','noopener');
+}
+/* 공유하기 */
+let shareData=null;
+function openShare(d){
+  const map='https://map.naver.com/p/search/'+encodeURIComponent(d.name+' 분당');
+  const site=location.origin+location.pathname;
+  shareData={title:d.name,text:[d.name,d.addr,d.tel,map,'분당 학원 길잡이 '+site].filter(Boolean).join('\n'),url:map};
+  $('sname').textContent=d.name;
+  $('sys').hidden=!navigator.share;
+  $('share').hidden=false;
+}
+function closeShare(){$('share').hidden=true}
+function initShare(){
+  const sh=el('div','','');sh.id='share';sh.hidden=true;
+  sh.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sttl"><h3 id="sttl">공유하기</h3><p class="sname" id="sname"></p>'
+   +'<div class="shopts"><button type="button" id="sys">📤 다른 앱으로 공유</button><button type="button" id="sh-copy">🔗 링크 복사</button>'
+   +'<button type="button" id="sh-kakao">💬 카카오톡</button><button type="button" id="sh-sms">✉️ 문자</button><button type="button" id="sh-band">👥 네이버 밴드</button></div>'
+   +'<button type="button" class="close" id="sh-close">닫기</button></div>';
+  document.body.append(sh);
+  sh.addEventListener('click',e=>{if(e.target===sh)closeShare()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sh.hidden)closeShare()});
+  $('sh-close').onclick=closeShare;
+  $('sys').onclick=()=>{navigator.share(shareData).then(closeShare).catch(()=>{})};
+  $('sh-copy').onclick=async()=>{toast(await copyText(shareData.text)?'링크를 복사했습니다.':'복사하지 못했습니다.');closeShare()};
+  $('sh-kakao').onclick=async()=>{ /* 카카오톡은 별도 연동 없이 글을 바로 보낼 수 없어, 복사 후 앱을 엽니다 */
+    toast(await copyText(shareData.text)?'내용을 복사했습니다. 카카오톡 대화창에 붙여넣으시기 바랍니다.':'카카오톡을 엽니다.');
+    closeShare();location.href='kakaotalk://launch'};
+  $('sh-sms').onclick=()=>{closeShare();location.href='sms:?&body='+encodeURIComponent(shareData.text)};
+  $('sh-band').onclick=()=>{closeShare();window.open('https://band.us/plugin/share?body='+encodeURIComponent(shareData.text)+'&route='+encodeURIComponent(shareData.url),'_blank','noopener')};
+}
+initShare();
 const NEAR=500; /* 내 위치 기준 반경(m) */
 let target=null; /* 지도보기로 찾아갈 학원 */
 const isActive=()=>!!(target||near||query||sel.subject.size||sel.dong.size||favOnly);
@@ -463,8 +537,6 @@ fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}
   const n={};data.forEach(d=>n[d.dong]=(n[d.dong]||0)+1);
   const names=Object.keys(n).sort((a,b)=>(a==='동 미표기')-(b==='동 미표기')||a.localeCompare(b,'ko'));
   buildMulti('dong',names);
-  if(data.some(isDojo))$('source').textContent+=' 체육도장: 행정안전부 지방행정 인허가 데이터(성남시).';
-  if(data.some(d=>d.lat))$('source').textContent+=' 위치 좌표: 행정안전부.';
   $('status').textContent=`${j.updated} 기준 · 분당구 ${data.length.toLocaleString()}곳`;render();
 }).catch(()=>$('status').textContent='학원 정보를 불러오지 못했습니다. 잠시 후 다시 열어 보시기 바랍니다.');
 </script>
