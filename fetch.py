@@ -37,6 +37,12 @@ def fetch_all(key, getter=get_page):
         page += 1
 
 
+def clean_tel(t):
+    """'null' 같은 글자가 전화번호로 들어오는 경우를 빈 값으로 처리합니다."""
+    t = (t or "").strip()
+    return "" if re.fullmatch(r"(?i)null|none|nan|undefined|-+|0+", t) else t
+
+
 def collect(rows):
     academies = {}
     diag = {"rows": 0, "flag": {}, "fee_text": 0, "flag_y_and_text": 0, "tel": 0}
@@ -50,7 +56,7 @@ def collect(rows):
         a = academies.setdefault(v("ACA_ASNUM") or v("ACA_NM") + addr, {
             "name": v("ACA_NM"), "addr": addr, "field": v("REALM_SC_NM"), "courses": [], "fees": [], "tel": ""})
         if not a["tel"]:  # 전화번호 항목 이름은 확인되지 않아 후보를 모두 살핍니다
-            a["tel"] = next((v(k) for k in r if "TEL" in k.upper() and v(k)), "")
+            a["tel"] = next((v(k) for k in r if "TEL" in k.upper() and clean_tel(v(k))), "")
             diag["tel"] += bool(a["tel"])
         course = v("LE_CRSE_NM") or v("LE_CRSE_LIST_NM")
         if course and course not in a["courses"]:
@@ -173,7 +179,7 @@ def collect_dojos(text):
         seen.add((name, addr))
         item = {"name": name, "addr": addr, "field": DOJO_FIELD,
                 "course": pick(row, "업태구분명", "세부업태명", "종목"), "fee": ""}
-        tel = pick(row, "소재지전화", "소재지전화번호", "전화번호", "전화")
+        tel = clean_tel(pick(row, "소재지전화", "소재지전화번호", "전화번호", "전화"))
         if tel:
             item["tel"] = tel
         try:

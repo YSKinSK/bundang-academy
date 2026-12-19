@@ -167,7 +167,8 @@ summary{cursor:pointer;color:var(--accent)}
 <script>
 const DONGS=['정자동','수내동','서현동','이매동','야탑동','분당동','구미동','금곡동','판교동','삼평동','백현동','운중동','대장동','궁내동','동원동','석운동','하산운동','율동'];
 const dongOf=a=>DONGS.find(d=>new RegExp('(^|[\\s(,])'+d.slice(0,-1)+'[0-9]?동(?![가-힣])').test(a))||'동 미표기';
-const SUBJECTS={'수학':/수학|매쓰|매스|math|국영수|영수/i,'영어':/영어|잉글리|english|국영수|영수/i,'국어·논술':/국어|논술|독서|국영수/,'과학':/과학|사이언스|science|물리|화학|생명/i,'코딩':/코딩|소프트웨어|컴퓨터|로봇/,'예체능':/예능|예술|체육|음악|미술|피아노|태권|발레|무용|축구|수영/};
+const SUBJECTS={'수학':/수학|매쓰|매스|math|국영수|영수/i,'영어':/영어|잉글리|english|국영수|영수/i,'국어·논술':/(^|[^외중한])국어|논술|독서(?!실)|국영수/,'과학':/과학|사이언스|science|물리|화학|생명/i,'코딩':/코딩|소프트웨어|컴퓨터|로봇/,'독서실':/독서실/,'예체능':/예능|예술|체육|음악|미술|피아노|태권|발레|무용|축구|수영/};
+const cleanTel=t=>{t=(t||'').trim();return /^(null|none|nan|undefined|-+|0+)$/i.test(t)?'':t};
 const subjectsOf=t=>Object.keys(SUBJECTS).filter(k=>SUBJECTS[k].test(t));
 const roadOf=a=>(a.match(/^.*?분당구\s+[가-힣0-9·.]+(?:로|길)(?:\s*\d+번?[가-힣]?길)?\s+(?:지하\s*)?\d+(?:-\d+)?/)||[a.split(/[,(]/)[0].trim()])[0];
 function feeItems(t){const re=/\s*(.+?)\s*:\s*(\d+)\s*(?:,|$)/y,out=[];let m,end=0;while((m=re.exec(t))){out.push([m[1],Number(m[2]).toLocaleString('ko-KR')+'원']);end=re.lastIndex}return end===t.length&&out.length?out:null}
@@ -525,7 +526,7 @@ buildMulti('subject',Object.keys(SUBJECTS).sort((a,b)=>a.localeCompare(b,'ko')))
 buildMulti('dong',[]);
 render();
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-  data=j.academies.map(d=>{const text=[d.name,d.course,d.field,d.fee].join(' ').toLowerCase();return {...d,key:d.name.replace(/\s/g,'').toLowerCase(),subjects:subjectsOf(text),dong:dongOf(d.addr),road:roadOf(d.addr)}});
+  data=j.academies.map(d=>{const text=[d.name,d.course,d.field,d.fee].join(' ').toLowerCase();return {...d,tel:cleanTel(d.tel),key:d.name.replace(/\s/g,'').toLowerCase(),subjects:subjectsOf(text),dong:dongOf(d.addr),road:roadOf(d.addr)}});
   const n={};data.forEach(d=>n[d.dong]=(n[d.dong]||0)+1);
   const names=Object.keys(n).sort((a,b)=>(a==='동 미표기')-(b==='동 미표기')||a.localeCompare(b,'ko'));
   buildMulti('dong',names);
