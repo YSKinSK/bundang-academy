@@ -30,7 +30,10 @@ jobs:
           JUSO_SEARCH_KEY: ${{ secrets.JUSO_SEARCH_KEY }}
           JUSO_COORD_KEY: ${{ secrets.JUSO_COORD_KEY }}
         run: python3 fetch.py
-      - run: cp index.html _site/
+      - run: |
+          mkdir -p _site
+          cp index.html about.html privacy.html contact.html _site/
+          cp -r guide _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
