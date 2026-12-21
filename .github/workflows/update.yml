@@ -32,7 +32,7 @@ jobs:
         run: python3 fetch.py
       - run: |
           mkdir -p _site
-          cp index.html about.html privacy.html contact.html _site/
+          cp index.html about.html privacy.html contact.html site-theme.css _site/
           cp -r guide _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
