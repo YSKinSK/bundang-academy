@@ -209,6 +209,44 @@ def road_of(addr):
     return m.group(0) if m else re.split(r"[,(]", addr)[0].strip()
 
 
+def _norm(t):
+    return re.sub(r"\s", "", t or "")
+
+
+def merge_fees(result, path="fees.json"):
+    """경기도교육청 학원 정보(fees.json)의 과정별 교습비·전화번호를 같은 학원에 붙입니다."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            fees = json.load(f)
+    except Exception as e:
+        print(f"[교습비] {path} 를 읽지 못했습니다: {type(e).__name__} {e}")
+        return None
+    by_full = {(_norm(i["name"]), _norm(i["addr"])): i for i in fees["items"]}
+    by_road = {}
+    for i in fees["items"]:
+        by_road.setdefault((_norm(i["name"]), _norm(road_of(i["addr"]))), []).append(i)
+    used, hit, tel_filled, academies = set(), 0, 0, 0
+    for a in result:
+        if a.get("field", "").startswith("체육도장"):
+            continue
+        academies += 1
+        i = by_full.get((_norm(a["name"]), _norm(a["addr"])))
+        if not i:
+            c = by_road.get((_norm(a["name"]), _norm(road_of(a["addr"]))), [])
+            i = c[0] if len(c) == 1 else None  # 같은 건물에 같은 이름이 여럿이면 잘못 붙이지 않습니다
+        if not i:
+            continue
+        hit += 1
+        used.add(id(i))
+        a["fee"] = i["fee"]
+        if i.get("tel") and not a.get("tel"):
+            a["tel"] = i["tel"]
+            tel_filled += 1
+    print(f"[교습비] 기준 {fees['asof']} · 학원 {academies}곳 중 {hit}곳에 교습비를 붙였습니다 "
+          f"(전화번호 보충 {tel_filled}곳) · 교습비 파일에만 있는 학원 {len(fees['items']) - len(used)}곳")
+    return fees["asof"]
+
+
 def utmk_to_wgs84(x, y):
     """UTM-K(EPSG:5179) 좌표를 위도·경도로 바꿉니다."""
     a, f, k0 = 6378137.0, 1 / 298.257222101, 0.9996
@@ -315,9 +353,10 @@ if __name__ == "__main__":
         result = sorted(result + dojos, key=lambda x: x["name"])
     except Exception as e:
         print(f"[체육도장] 가져오지 못했습니다: {type(e).__name__} {e}")
+    fee_date = merge_fees(result)
     add_coords(result, os.environ.get("JUSO_SEARCH_KEY", "").strip(), os.environ.get("JUSO_COORD_KEY", "").strip())
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
     os.makedirs("_site", exist_ok=True)
     with open("_site/data.json", "w", encoding="utf-8") as f:
-        json.dump({"updated": today, "academies": result}, f, ensure_ascii=False)
+        json.dump({"updated": today, **({"fee_date": fee_date} if fee_date else {}), "academies": result}, f, ensure_ascii=False)
     print(f"분당구 {len(result)}곳 저장(학원 + 체육도장)")

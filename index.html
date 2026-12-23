@@ -68,7 +68,10 @@ summary{cursor:pointer;color:var(--accent)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tabs button{padding:12px;font-weight:600}
 #map{height:60vh;min-height:360px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.guide h2{font:700 17px/1.4 var(--body);margin:0 0 6px}
+.guide h2{font:700 17px/1.4 var(--body);margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+.guide.open h2{margin-bottom:6px}
+.guide .tri{flex:none;width:36px;height:32px;padding:0;font-size:15px;line-height:1}
+.guide:not(.open) ol{display:none}
 .guide ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .guide li{display:list-item;border:0;padding:0}
 .guide{font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
@@ -94,9 +97,9 @@ summary{cursor:pointer;color:var(--accent)}
 #locate{position:absolute;left:10px;top:10px;height:40px;z-index:100;font-weight:600;box-shadow:0 1px 6px rgba(0,0,0,.25)}
 .me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25)}
 .tabs button{padding:8px;min-height:44px}
-#map{height:68vh;height:68dvh}
+#map{height:56vh;height:56dvh;min-height:320px} /* 지도 위·아래에 손가락을 올려 화면을 밀 수 있는 여백을 남깁니다 */
 .red{color:#d93025}
-.mapcard{position:absolute;left:8px;right:8px;bottom:8px;z-index:150;max-height:72%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.3);padding:0 12px 4px}
+.mapcard{position:absolute;left:8px;right:8px;bottom:8px;z-index:150;max-height:42%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.3);padding:0 12px 4px}
 .mapcard ul{border-top:0}.mapcard li{padding:6px 0;gap:3px}.mapcard li:last-child{border-bottom:0}
 .mapcard p{margin:0;font-size:13px;line-height:1.3}
 .mapcard .fee{padding:4px 8px;font-size:13px;line-height:1.35}
@@ -104,6 +107,12 @@ summary{cursor:pointer;color:var(--accent)}
 .mapcard .star{padding:2px 8px;font-size:13px}
 .mapcard .mapbtn,.mapcard .callbtn{height:28px;min-width:32px}
 .mapcard .name{font-size:15px}
+.acc .detail{display:none}.acc.open .detail{display:flex;flex-direction:column;gap:3px}
+.acc .name{cursor:pointer}
+.acc .namebox{flex:1 1 0}
+.acc:not(.open) .name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{height:28px;min-width:30px;padding:0;font-size:14px;line-height:1;flex:none}
+.cardhead{position:sticky;top:0;background:var(--panel);z-index:1}
 .cardhead{position:sticky;top:0;z-index:1;background:var(--panel);display:flex;justify-content:space-between;align-items:center;padding:6px 0}
 .cardhead .x{width:36px;height:36px;padding:0;font-size:16px}
 #picked:empty{display:none}
@@ -133,8 +142,8 @@ summary{cursor:pointer;color:var(--accent)}
   <button id="tab-list" aria-pressed="false">📋 목록으로 보기</button>
 </nav>
 <section class="guide" aria-labelledby="guide-title">
-  <h2 id="guide-title">📢 서비스 이용 안내 및 유의사항</h2>
-  <ol>
+  <h2 id="guide-title"><span>📢 서비스 이용 안내 및 유의사항</span><button type="button" class="tri" id="guide-tri" aria-expanded="false" aria-controls="guide-list" aria-label="이용 안내 펼치기·접기">▾</button></h2>
+  <ol id="guide-list">
     <li>본 서비스는 나이스 교육정보 개방 포털 및 행정안전부에서 제공하는 공개 데이터, 구글 및 네이버 검색정보를 기반으로 제공됩니다.</li>
     <li><b class="red">학원명 검색</b> 및 <b class="red">과목별·동별 분류</b> 기능을 통해 원하는 조건의 학원 정보와 후기를 조회할 수 있고, 별도 저장하고 싶은 학원은 카드섹션 내 ⭐ 찜 버튼을 클릭하여 저장할 수 있습니다.</li>
     <li>제공되는 정보는 데이터 갱신 시점에 따라 실제와 차이가 있을 수 있습니다. 폐원, 이전, 수강료 등 최신 정보는 해당 학원에서 다시 한 번 확인하시기 바랍니다.</li>
@@ -185,7 +194,7 @@ summary{cursor:pointer;color:var(--accent)}
     <span aria-hidden="true">·</span>
     <a href="guide/index.html">학원 가이드</a>
   </div>
-  <p id="source">출처: 나이스 교육정보 개방 포털(학원교습소정보) · 행정안전부(체육도장업, 위치 좌표) · 구글·네이버 검색</p>
+  <p id="source">출처: 나이스 교육정보 개방 포털(학원교습소정보) · 경기도교육청(학원 교습비) · 행정안전부(체육도장업, 위치 좌표) · 구글·네이버 검색</p>
   <p>© 2026 분당 학원 길잡이</p>
 </footer>
 </main>
@@ -200,19 +209,23 @@ const roadOf=a=>(a.match(/^.*?분당구\s+[가-힣0-9·.]+(?:로|길)(?:\s*\d+�
 function feeItems(t){const re=/\s*(.+?)\s*:\s*(\d+)\s*(?:,|$)/y,out=[];let m,end=0;while((m=re.exec(t))){out.push([m[1],Number(m[2]).toLocaleString('ko-KR')+'원']);end=re.lastIndex}return end===t.length&&out.length?out:null}
 const isDojo=d=>(d.field||'').startsWith('체육도장');
 function dojoBox(){const box=el('div','','fee');box.append(el('span','구청 신고 체육도장은 교습비 정보가 제공되지 않습니다. 해당 도장에 문의하시기 바랍니다.','muted'));return box}
+let feeDate='';
 function feeBox(t){const box=el('div','','fee');if(!t){box.append(el('span','교습비 공개 정보 없음','muted'));return box}
   const items=feeItems(t);if(!items){box.append(el('strong','교습비'),el('p',t));return box}
   const row=([n,w])=>{const r=el('div','','feerow');r.append(el('span',n),el('b',w));return r};
-  box.append(el('strong','교습비'),...items.slice(0,4).map(row));
+  box.append(el('strong',feeDate?`교육청 신고 교습비 (${feeDate} 기준)`:'교습비'),...items.slice(0,4).map(row));
   if(items.length>4){const more=el('details');more.append(el('summary',`${items.length-4}개 과정 더 보기`),...items.slice(4).map(row));box.append(more)}
   return box}
 const sel={subject:new Set(),dong:new Set()};
 let favHidden=false,near=null,query='',data=[],favOnly=false,limit=50,mapLimit=20,current=[],picked=null,favs=new Set(),view='map';
 try{favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'))}catch(e){}
 const $=id=>document.getElementById(id);
+(()=>{const g=document.querySelector('.guide'),b=$('guide-tri');
+  const tog=()=>{const o=g.classList.toggle('open');b.textContent=o?'▴':'▾';b.setAttribute('aria-expanded',o)};
+  $('guide-title').addEventListener('click',e=>{if(e.target!==b)tog()});b.addEventListener('click',tog)})();
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener';return a}
-function card(d){
+function card(d,compact){
   const li=el('li'),top=el('div','','top'),key=d.name+'|'+d.addr,on=favs.has(key);
   const star=el('button',on?'★ 찜':'☆ 찜','star');star.setAttribute('aria-pressed',on);
   star.onclick=()=>{favs.has(key)?favs.delete(key):favs.add(key);const now=favs.has(key);star.textContent=now?'★ 찜':'☆ 찜';star.setAttribute('aria-pressed',now);
@@ -222,6 +235,8 @@ function card(d){
   acts.append(star,go);
   const nameEl=el('span',d.name,'name'),nb=el('div','','namebox');
   nb.append(nameEl);
+  const chev=el('button','▾','chev');
+  if(compact){acts.append(chev);chev.type='button';chev.setAttribute('aria-expanded','false');chev.setAttribute('aria-label','상세 정보 펼치기·접기')}
   if(d.tel){
     const call=el('button','📞','callbtn');
     call.type='button';call.title='전화걸기';call.setAttribute('aria-label',d.name+' 전화걸기');call.onclick=()=>callTo(d.tel);
@@ -235,7 +250,14 @@ function card(d){
   links.append(route,share);
   [...links.children].forEach(a=>a.classList.add('linkbtn'));
   if(near&&d.dist!=null)nameEl.append(el('span',` · 약 ${d.dist}m`,'muted'));
-  li.append(top,el('p',d.addr,'muted'),isDojo(d)?dojoBox():feeBox(d.fee),links);
+  const detail=el('div','','detail');
+  detail.append(el('p',d.addr,'muted'),isDojo(d)?dojoBox():feeBox(d.fee),links);
+  li.append(top,detail);
+  if(compact){
+    li.classList.add('acc');
+    const tog=()=>{const o=li.classList.toggle('open');chev.textContent=o?'▴':'▾';chev.setAttribute('aria-expanded',o);if(o){const bx=$('mapcard'),h=bx.querySelector('.cardhead');bx.scrollTop=Math.max(0,li.offsetTop-(h?h.offsetHeight:0)-4)}};
+    chev.onclick=tog;nameEl.onclick=tog;
+  }
   return li;
 }
 /* 알림 */
@@ -383,14 +405,14 @@ function showCard(){
   x.type='button';x.setAttribute('aria-label','카드 닫기');
   x.onclick=()=>{if(picked)pick(picked);else{favHidden=true;showCard()}};
   head.append(el('span',picked?`선택한 건물 · 학원 ${list.length}곳`:`⭐ 찜한 학원 ${current.length}곳`,'muted'),x);
-  const ul=el('ul');ul.append(...list.map(card));
+  const ul=el('ul');ul.append(...list.map(d=>card(d,true)));
   box.replaceChildren(head,ul);box.hidden=false;box.scrollTop=0;
 }
 
 /* 지도: 좌표는 저장하지 않고 화면을 열 때마다 네이버에 실시간으로 묻습니다 */
 const ZOOM=16; /* 네이버 지도 6~21의 16단계 중 11번째 */
 let meMarker;
-let sdk,map,markers=[],run=0,authFailed=false;
+let mapClickSet=false,sdk,map,markers=[],run=0,authFailed=false;
 const found=new Map(),pending=new Map();
 const AUTH_MSG='네이버 지도 인증에 실패했습니다. Client ID와 Web 서비스 URL 등록을 확인하시기 바랍니다.';
 window.navermap_authFailure=()=>{authFailed=true;run++;$('mapmsg').textContent=AUTH_MSG};
@@ -422,6 +444,7 @@ function locate(road){
 async function ensureMap(){
   await loadSdk();
   if(!map)map=new naver.maps.Map('map',{center:new naver.maps.LatLng(37.3670,127.1083) /* 정자역 부근 */,zoom:ZOOM,minZoom:6,maxZoom:21,zoomControl:true});
+  if(!mapClickSet){mapClickSet=true;try{naver.maps.Event.addListener(map,'click',()=>{if(picked)pick(picked)})}catch(e){}} /* 지도의 빈 곳을 누르면 카드를 닫습니다 */
   map.autoResize();
 }
 function showMe(){
@@ -556,7 +579,7 @@ fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}
   const n={};data.forEach(d=>n[d.dong]=(n[d.dong]||0)+1);
   const names=Object.keys(n).sort((a,b)=>(a==='동 미표기')-(b==='동 미표기')||a.localeCompare(b,'ko'));
   buildMulti('dong',names);
-  $('status').textContent=`${j.updated} 기준 · 분당구 ${data.length.toLocaleString()}곳`;render();
+  feeDate=j.fee_date?j.fee_date.replace(/-/g,'.'):'';$('status').textContent=`${j.updated} 기준 · 분당구 ${data.length.toLocaleString()}곳`;render();
 }).catch(()=>$('status').textContent='학원 정보를 불러오지 못했습니다. 잠시 후 다시 열어 보시기 바랍니다.');
 </script>
 </body>
