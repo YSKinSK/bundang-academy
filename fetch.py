@@ -1,5 +1,5 @@
 """나이스 학원교습소정보 API에서 분당구 학원만 모아 _site/data.json 으로 저장합니다."""
-import csv, datetime, io, json, math, os, re, sys, time, urllib.parse, urllib.request
+import csv, datetime, glob, io, json, math, os, re, sys, time, urllib.parse, urllib.request, zipfile
 
 URL = "https://open.neis.go.kr/hub/acaInsTiInfo"
 SIZE = 1000
@@ -213,13 +213,89 @@ def _norm(t):
     return re.sub(r"\s", "", t or "")
 
 
-def merge_fees(result, path="fees.json"):
-    """경기도교육청 학원 정보(fees.json)의 과정별 교습비·전화번호를 같은 학원에 붙입니다."""
+FEE_PK = "3044325"  # 공공데이터포털 '경기도교육청_경기도 학원 정보'
+FEE_UDDI = "uddi:368d931c-dc39-4acd-8cc1-f89e7d2b07b9"
+FEE_URL = ("https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?"
+           f"publicDataPk={FEE_PK}&publicDataDetailPk={FEE_UDDI}&fileDetailSn=1")  # 주소 형식은 시험하지 못했습니다
+
+
+def parse_fee_file(raw):
+    """경기도교육청 학원 정보(엑셀 또는 엑셀이 든 zip)에서 분당구 학원의 과정별 교습비를 뽑습니다."""
+    import openpyxl  # 설치되어 있지 않으면 호출한 쪽에서 처리합니다
+    z = zipfile.ZipFile(io.BytesIO(raw))
+    if "[Content_Types].xml" not in z.namelist():  # zip 안의 엑셀
+        name = next(n for n in z.namelist() if n.lower().endswith(".xlsx"))
+        raw = z.read(name)
+    wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True)
+    ws = wb["성남"] if "성남" in wb.sheetnames else wb[next(n for n in wb.sheetnames if "성남" in n)]
+    header, asof, groups = None, "", {}
+    for n, row in enumerate(ws.iter_rows(values_only=True)):
+        if header is None:
+            m = re.search(r"(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*기준", str(row[0] or ""))
+            if m and not asof:
+                asof = f"{int(m[1]):04d}-{int(m[2]):02d}-{int(m[3]):02d}"
+            if row and row[0] == "지역":
+                header = {c: i for i, c in enumerate(row)}
+            continue
+        name, addr = row[header["학원명"]], row[header["주소"]]
+        if not name or "분당구" not in (addr or ""):
+            continue
+        name, addr = name.strip(), addr.strip()
+        g = groups.setdefault((name, addr), {"name": name, "addr": addr, "tel": "", "fees": []})
+        tel = clean_tel(row[header["전화번호"]] or "")
+        if tel and not g["tel"]:
+            g["tel"] = tel
+        total = sum(v for v in (row[header[c]] for c in ("교습비", "모의고사비", "재료비", "급식비", "기숙사비", "차량비", "피복비"))
+                    if isinstance(v, (int, float)))
+        course = (row[header["교습과목(반)"]] or "").replace(",", " ").replace(":", " ").strip()
+        period = (row[header["교습기간"]] or "").strip()
+        period = "" if period == "1개월0일" else re.sub(r"^0개월", "", period)
+        label = f"{course} ({period})" if period else course
+        if course and total > 0 and (label, int(total)) not in g["fees"]:
+            g["fees"].append((label, int(total)))
+    items = [{"name": g["name"], "addr": g["addr"], **({"tel": g["tel"]} if g["tel"] else {}),
+              "fee": ", ".join(f"{c}:{w}" for c, w in g["fees"])} for g in groups.values() if g["fees"]]
+    return {"asof": asof or "기준일 미상", "items": items}
+
+
+def load_fees(path="fees.json"):
+    """교습비 자료를 ①포털에서 직접 받기 ②저장소 data 폴더의 파일 ③저장해 둔 fees.json 순서로 구합니다."""
+    try:
+        req = urllib.request.Request(FEE_URL, headers={"User-Agent": "Mozilla/5.0", "Referer": f"https://www.data.go.kr/data/{FEE_PK}/fileData.do"})
+        with urllib.request.urlopen(req, timeout=180) as res:
+            raw = res.read()
+            print(f"[교습비] 포털 내려받기 응답: {len(raw):,}바이트 · {res.headers.get('Content-Type')}")
+        if not raw.startswith(b"PK"):
+            raise ValueError("엑셀이 아닌 응답: " + raw[:100].decode("utf-8", "replace").replace("\n", " "))
+        fees = parse_fee_file(raw)
+        if fees["items"]:
+            print(f"[교습비] 자료 출처: 포털에서 직접 받음 ({fees['asof']} 기준)")
+            return fees
+    except Exception as e:
+        print(f"[교습비] 포털 내려받기 실패: {type(e).__name__} {e}")
+    local = sorted(glob.glob("data/*.zip") + glob.glob("data/*.xlsx"))
+    if local:
+        try:
+            with open(local[-1], "rb") as f:
+                fees = parse_fee_file(f.read())
+            if fees["items"]:
+                print(f"[교습비] 자료 출처: 저장소 {local[-1]} ({fees['asof']} 기준)")
+                return fees
+        except Exception as e:
+            print(f"[교습비] {local[-1]} 를 읽지 못했습니다: {type(e).__name__} {e}")
     try:
         with open(path, encoding="utf-8") as f:
             fees = json.load(f)
+        print(f"[교습비] 자료 출처: 저장된 {path} ({fees['asof']} 기준)")
+        return fees
     except Exception as e:
         print(f"[교습비] {path} 를 읽지 못했습니다: {type(e).__name__} {e}")
+        return None
+
+
+def merge_fees(result, fees):
+    """경기도교육청 학원 정보의 과정별 교습비·전화번호를 같은 학원에 붙입니다."""
+    if not fees:
         return None
     by_full = {(_norm(i["name"]), _norm(i["addr"])): i for i in fees["items"]}
     by_road = {}
@@ -353,7 +429,7 @@ if __name__ == "__main__":
         result = sorted(result + dojos, key=lambda x: x["name"])
     except Exception as e:
         print(f"[체육도장] 가져오지 못했습니다: {type(e).__name__} {e}")
-    fee_date = merge_fees(result)
+    fee_date = merge_fees(result, load_fees())
     add_coords(result, os.environ.get("JUSO_SEARCH_KEY", "").strip(), os.environ.get("JUSO_COORD_KEY", "").strip())
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
     os.makedirs("_site", exist_ok=True)
