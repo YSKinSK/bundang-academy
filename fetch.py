@@ -64,6 +64,10 @@ def collect(rows):
         fee = v("PSNBY_THCC_CNTNT")
         flag = v("THCC_OTHBC_YN") or "(빈값)"
         diag["rows"] += 1
+        # 확인용: 교습비가 실제로 어떤 항목에 들어오는지 보려고 몇 건의 원본 행을 로그에 남깁니다(공개 데이터)
+        if diag.setdefault("raw", 0) < 4 and ("짱솔" in v("ACA_NM") or (flag != "Y" and diag["raw"] < 2)):
+            diag["raw"] += 1
+            print(f"[원본행] {json.dumps({k: str(x)[:60] for k, x in r.items() if str(x).strip()}, ensure_ascii=False)}")
         diag["flag"][flag] = diag["flag"].get(flag, 0) + 1
         diag["fee_text"] += bool(fee)
         diag["flag_y_and_text"] += bool(fee and flag == "Y")
