@@ -24,6 +24,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
+      - name: 엑셀 읽기 도구 설치
+        run: |
+          pip install openpyxl || echo "openpyxl 설치 실패, 저장된 fees.json을 사용합니다"
       - name: 학원 데이터 가져오기
         env:
           NEIS_KEY: ${{ secrets.NEIS_KEY }}
